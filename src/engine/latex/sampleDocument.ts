@@ -4,6 +4,8 @@ import {
   escapeLatex,
   getClassOptions,
   hasPreTextualPages,
+  headingCommandsFor,
+  pageNumberingCommand,
   sanitizeSlug,
 } from './utils';
 
@@ -56,14 +58,29 @@ export function buildSampleContent(
   }
 
   const lines: string[] = [];
+  const isBook = config.documentType === 'book';
+  const [h1Cmd, h2Cmd, h3Cmd] = headingCommandsFor(config);
+  if (isBook) {
+    lines.push('\\frontmatter');
+    // \frontmatter forces roman numerals, which would override a hidden page number.
+    if (config.numbering.pageStyle === 'none') {
+      lines.push(pageNumberingCommand(config));
+    }
+  }
   if (fm.coverPage.enabled) {
     lines.push('\\artisancoverpage');
   }
   if (fm.titleSheet.enabled) {
+    // A printed book keeps the back of the cover blank, so the title sheet falls on a recto.
+    if (isBook && fm.coverPage.enabled && config.page.twoside) {
+      lines.push('\\cleardoublepage');
+    }
     lines.push('\\artisantitlesheet');
   }
   if (!fm.coverPage.enabled && !fm.titleSheet.enabled) {
     lines.push('\\maketitle');
+    // The title block gets a page of its own; its page style follows firstPageMode in the class.
+    if (isBook) lines.push('\\clearpage');
   }
   if (fm.abstractBlock.enabled) {
     lines.push('\\artisanabstract');
@@ -75,29 +92,42 @@ export function buildSampleContent(
     lines.push('\\clearpage\\listoftables');
   }
   if (config.numbering.includeToc) {
-    if (config.documentType === 'monograph' || fm.coverPage.enabled || fm.titleSheet.enabled) {
+    if (
+      config.documentType === 'monograph' ||
+      isBook ||
+      fm.coverPage.enabled ||
+      fm.titleSheet.enabled
+    ) {
       lines.push('\\clearpage\\tableofcontents');
     } else {
       lines.push('\\tableofcontents');
       lines.push(
-        config.documentType === 'book' || config.documentType === 'report'
-          ? '\\clearpage'
-          : '\\vspace{1em}'
+        config.documentType === 'report' ? '\\clearpage' : '\\vspace{1em}'
       );
     }
   }
-  if (fm.startNumberingAtBody && hasPreTextualPages(config)) {
+  const hidesPreTextualNumbers = fm.startNumberingAtBody && hasPreTextualPages(config);
+  if (isBook) {
+    lines.push('\\mainmatter');
+    if (config.numbering.pageStyle !== 'arabic') {
+      lines.push(pageNumberingCommand(config));
+    }
+    if (hidesPreTextualNumbers) {
+      lines.push('\\artisanbodystyle');
+    }
+  } else if (hidesPreTextualNumbers) {
     lines.push('\\clearpage\\pagestyle{fancy}');
   }
   lines.push('');
 
   if (contentMode === 'minimal') {
-    lines.push(`\\section{${isPt ? 'Introdução' : 'Introduction'}}`);
+    lines.push(`${h1Cmd}{${isPt ? 'Introdução' : 'Introduction'}}`);
     lines.push(
       isPt ? 'Escreva o conteúdo do seu documento aqui.' : 'Write your document content here.'
     );
     if (m.citations.enabled) {
       lines.push('');
+      if (isBook) lines.push('\\backmatter');
       lines.push('\\printbibliography');
     }
     return lines;
@@ -106,14 +136,13 @@ export function buildSampleContent(
   const useMulticol =
     config.columns.count === 3 || (config.columns.count === 2 && config.columns.mode === 'multicol');
 
+  const openingHeading = `${h1Cmd}{${isPt ? 'Fundamentação e Estrutura Tipográfica' : 'Typographic Foundation and Page Grid'}}`;
+  // \chapter issues \clearpage, which multicols cannot contain.
+  if (isBook) lines.push(openingHeading);
   if (useMulticol) {
     lines.push(`\\begin{multicols}{${config.columns.count}}`);
   }
-
-  const headingCmd = config.documentType === 'book' ? '\\chapter' : '\\section';
-  lines.push(
-    `${headingCmd}{${isPt ? 'Fundamentação e Estrutura Tipográfica' : 'Typographic Foundation and Page Grid'}}`
-  );
+  if (!isBook) lines.push(openingHeading);
   const citeCmd =
     m.citations.style === 'abnt'
       ? ' \\cite{silva2024,bringhurst2012}'
@@ -140,8 +169,8 @@ export function buildSampleContent(
     lines.push('');
   }
 
-  lines.push(`\\subsection{${isPt ? 'Diretrizes de Composição' : 'Composition Guidelines'}}`);
-  lines.push(`\\subsubsection{${isPt ? 'Ajuste Fino Terciário' : 'Tertiary Subsections'}}`);
+  lines.push(`${h2Cmd}{${isPt ? 'Diretrizes de Composição' : 'Composition Guidelines'}}`);
+  lines.push(`${h3Cmd}{${isPt ? 'Ajuste Fino Terciário' : 'Tertiary Subsections'}}`);
   lines.push('');
 
   if (m.lists.enabled) {
@@ -157,7 +186,7 @@ export function buildSampleContent(
   }
 
   if (m.dialogues.enabled) {
-    lines.push(`\\subsection{${isPt ? 'Exemplo de Diálogo' : 'Dialogue Sample'}}`);
+    lines.push(`${h2Cmd}{${isPt ? 'Exemplo de Diálogo' : 'Dialogue Sample'}}`);
     lines.push('\\begin{dialogoblock}');
     lines.push(
       `  \\dialogo{Clara}{${isPt ? 'Ajustamos as margens e a largura das colunas antes da publicação?' : 'Did we finalize the margins and column widths before publishing?'}}`
@@ -181,7 +210,7 @@ export function buildSampleContent(
   }
 
   if (m.math.enabled) {
-    lines.push(`\\subsection{${isPt ? 'Expressão Matemática' : 'Mathematical Expression'}}`);
+    lines.push(`${h2Cmd}{${isPt ? 'Expressão Matemática' : 'Mathematical Expression'}}`);
     if (m.math.numberedEquations) {
       lines.push('\\begin{equation}');
       lines.push('  E_{\\text{grid}} = \\sum_{i=1}^{n} \\frac{w_i \\cdot \\lambda_i}{\\Delta m}');
@@ -203,7 +232,7 @@ export function buildSampleContent(
 
   if (m.tables.enabled) {
     const tbl = m.tables;
-    lines.push(`\\subsection{${isPt ? 'Tabela Estruturada' : 'Structured Table'}}`);
+    lines.push(`${h2Cmd}{${isPt ? 'Tabela Estruturada' : 'Structured Table'}}`);
     lines.push('\\begin{table}[h!]');
     lines.push(
       `  \\centering\\fontsize{${tbl.fontSizePt}}{${(tbl.fontSizePt * 1.2).toFixed(1)}}\\selectfont`
@@ -248,7 +277,7 @@ export function buildSampleContent(
   }
 
   if (m.code.enabled) {
-    lines.push(`\\subsection{${isPt ? 'Trecho de Código' : 'Code Snippet'}}`);
+    lines.push(`${h2Cmd}{${isPt ? 'Trecho de Código' : 'Code Snippet'}}`);
     lines.push('\\begin{lstlisting}[language=Python]');
     lines.push('def compute_measure(page_width_mm, margin_left, margin_right):');
     lines.push('    return page_width_mm - (margin_left + margin_right)');
@@ -268,8 +297,19 @@ export function buildSampleContent(
     lines.push('\\end{multicols}');
   }
 
+  if (isBook) {
+    lines.push(`${h1Cmd}{${isPt ? 'Considerações Finais' : 'Closing Remarks'}}`);
+    lines.push(
+      isPt
+        ? 'Um segundo capítulo permite conferir a abertura de capítulos, os cabeçalhos correntes e a numeração.'
+        : 'A second chapter shows chapter openings, running heads, and numbering.'
+    );
+    lines.push('');
+  }
+
   if (m.citations.enabled) {
     lines.push('');
+    if (isBook) lines.push('\\backmatter');
     const refTitle = m.citations.referencesTitle.trim();
     lines.push(
       refTitle ? `\\printbibliography[title={${escapeLatex(refTitle)}}]` : '\\printbibliography'

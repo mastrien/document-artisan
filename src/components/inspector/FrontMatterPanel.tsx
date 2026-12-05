@@ -378,11 +378,13 @@ export const FrontMatterPanel: React.FC = () => {
           checked={fm.includeListOfTables}
           onChange={(includeListOfTables) => setFrontMatter({ includeListOfTables })}
         />
-        <ToggleSwitch
-          label={t.frontMatter.sectionBreak}
-          checked={fm.sectionStartsNewPage}
-          onChange={(sectionStartsNewPage) => setFrontMatter({ sectionStartsNewPage })}
-        />
+        {config.documentType !== 'book' && (
+          <ToggleSwitch
+            label={t.frontMatter.sectionBreak}
+            checked={fm.sectionStartsNewPage}
+            onChange={(sectionStartsNewPage) => setFrontMatter({ sectionStartsNewPage })}
+          />
+        )}
         <ToggleSwitch
           label={t.frontMatter.startNumberingAtBody}
           checked={fm.startNumberingAtBody}

@@ -463,6 +463,10 @@ export const TemplateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             margins: { top: 25, bottom: 20, left: 25, right: 20, linked: false },
           };
         }
+        if (docType === 'book') {
+          next.page = { ...next.page, twoside: true };
+          next.numbering = { ...prev.numbering, includeToc: true };
+        }
         if (docType === 'monograph') {
           next.frontMatter = {
             ...prev.frontMatter,

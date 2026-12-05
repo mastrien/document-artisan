@@ -65,11 +65,30 @@ export function getClassOptions(config: TemplateConfig): string[] {
   }
   if (config.page.twoside) {
     opts.push('twoside');
+  } else if (config.documentType === 'book') {
+    // The book class is two-sided unless told otherwise, and geometry inherits that.
+    opts.push('oneside');
   }
   if (config.columns.count === 2 && config.columns.mode === 'native') {
     opts.push('twocolumn');
   }
   return opts;
+}
+
+export type HeadingCommand = '\\chapter' | '\\section' | '\\subsection' | '\\subsubsection';
+
+/** LaTeX sectioning commands styled by the H1 / H2 / H3 settings, in that order. */
+export function headingCommandsFor(
+  config: TemplateConfig
+): [HeadingCommand, HeadingCommand, HeadingCommand] {
+  return config.documentType === 'book'
+    ? ['\\chapter', '\\section', '\\subsection']
+    : ['\\section', '\\subsection', '\\subsubsection'];
+}
+
+export function pageNumberingCommand(config: TemplateConfig): string {
+  const style = config.numbering.pageStyle;
+  return `\\pagenumbering{${style === 'none' ? 'gobble' : style}}`;
 }
 
 export function hasBoxedHeading(config: TemplateConfig): boolean {
@@ -104,7 +123,10 @@ export function hasPreTextualPages(config: TemplateConfig): boolean {
   const fm = config.frontMatter;
   const separateToc =
     config.numbering.includeToc &&
-    (config.documentType === 'monograph' || fm.coverPage.enabled || fm.titleSheet.enabled);
+    (config.documentType === 'monograph' ||
+      config.documentType === 'book' ||
+      fm.coverPage.enabled ||
+      fm.titleSheet.enabled);
   return (
     fm.coverPage.enabled ||
     fm.titleSheet.enabled ||
