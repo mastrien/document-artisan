@@ -13,7 +13,7 @@
   - Pure LaTeX generator & bundle builder: `src/engine/latexGenerator.ts`, `src/engine/latex/*`
   - ZIP packager & Tauri compiler bridge: `src/engine/zipExporter.ts`, `src/engine/compiler.ts`
   - Native Rust compiler & workspace assets backend: `src-tauri/src/latex.rs`, `src-tauri/src/assets.rs`, `src-tauri/src/lib.rs`
-- **Future MCP Architecture Direction:** Keep `TemplateConfig` cleanly JSON-serializable, `src/engine/latex/*` completely pure/DOM-free, and Tauri local binary assets under `app_data_dir/workspace-assets/` so a future MCP server can inspect DOCX files and drive template generation directly.
+- **MCP Server (`mcp/`, see `mcp/README.md`):** inspects DOCX files and drives template generation. It imports the engine, presets and `src/state/sanitizeStoredConfig.ts`, so keep those pure/DOM-free, `TemplateConfig` JSON-serializable, and binary assets under `app_data_dir/workspace-assets/`. It never rewrites the app's `manifest.json`.
 
 ## Mandatory Commands (Feedback Loop)
 Run checks before finishing any task. On Windows, if `node`/`npm` is not in default PATH, prepend the `fnm` Node v23.4.0 installation dir:
@@ -22,6 +22,7 @@ Run checks before finishing any task. On Windows, if `node`/`npm` is not in defa
 - **Typecheck (TS):** `npx tsc --noEmit`
 - **Unit tests (Headless JS):** `npm test` (`vitest run` — `src/engine/__tests__/latexGenerator.test.ts`)
 - **Production build (TS + Vite):** `npm run build`
+- **MCP server build:** `npm run mcp:build` (outputs `dist-mcp/`)
 - **Rust backend tests/check:** `cargo test --manifest-path src-tauri/Cargo.toml`
 - **Web dev server:** `npm run dev` (binds `127.0.0.1:5173`)
 - **Desktop app (Tauri + Vite HMR):** `npm run tauri:dev`
@@ -47,4 +48,4 @@ Run checks before finishing any task. On Windows, if `node`/`npm` is not in defa
   - Non-PNG/JPG logos (`.svg`, `.webp`) must be transcoded to PNG in `uploadHeaderFooterLogo` and bundled under `assets/<file>`.
   - Never persist binary `ArrayBuffer` or large `dataUrl` blobs into `localStorage` or exported `.json` configs.
 - **Rust Security (`src-tauri/src/latex.rs`):** Keep the strict engine allowlist (`xelatex` | `lualatex` | `pdflatex`), reject path traversal (`..`, `:`, leading `/`/`\`) in `sanitize_relative_path`, and always set `CREATE_NO_WINDOW` on Windows commands.
-- **Repo Hygiene:** Do not install new external dependencies without explicit approval. Never commit `node_modules/`, `dist/`, `.vite/`, `*.tsbuildinfo`, `src-tauri/target/`, or `src-tauri/gen/schemas/`.
+- **Repo Hygiene:** Do not install new external dependencies without explicit approval. Never commit `node_modules/`, `dist/`, `dist-mcp/`, `.vite/`, `*.tsbuildinfo`, `src-tauri/target/`, or `src-tauri/gen/schemas/`.
