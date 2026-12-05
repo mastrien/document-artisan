@@ -1,4 +1,5 @@
 import { GeneratedFile, TemplateConfig } from '../types/template';
+import { buildBeamerBlock } from './latex/beamerBlock';
 import { buildFontBlock } from './latex/fontsBlock';
 import { buildFrontMatterMacros } from './latex/frontMatterBlock';
 import { buildHeaderFooterBlock } from './latex/headerFooterBlock';
@@ -30,7 +31,9 @@ function buildCoreBody(config: TemplateConfig): string[] {
   if (fmLines.length > 0) {
     lines.push(...fmLines);
   }
-  lines.push(...buildHeaderFooterBlock(config));
+  lines.push(
+    ...(config.documentType === 'slides' ? buildBeamerBlock(config) : buildHeaderFooterBlock(config))
+  );
   lines.push('');
   lines.push(...buildModulesBlock(config));
   return lines;

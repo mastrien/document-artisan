@@ -18,7 +18,6 @@ export const MONOGRAPH_PRESETS: PresetDefinition[] = [
     descriptionPt: 'Capa, folha de rosto, resumo + abstract, listas, sumário e citações longas 4 cm',
     descriptionEn: 'Cover page, title sheet, bilingual abstracts, LOF/LOT, TOC & 4 cm block quotes',
     badge: 'TCC/ABNT',
-    comingSoon: false,
     config: {
       templateSlug: 'monografia-abnt',
       documentType: 'monograph',

@@ -7,6 +7,8 @@ import {
   resolvePreviewToken,
   resolveRoleFontFamily,
 } from './previewHelpers';
+import { buildHeadingCss } from './headingCss';
+import { renderSlotWithLogo } from './slotWithLogo';
 
 export const SlideFrame: React.FC<{
   config: TemplateConfig;
@@ -73,6 +75,10 @@ export const SlideFrame: React.FC<{
     2,
     t.preview.slideIntroTitle
   );
+  // Mirrors the generator: the title slide is `plain` unless the first page matches the others.
+  const hideBands = slideNumber === 1 && hf.firstPageMode !== 'same';
+  const frameTitle = typo.headings.h1;
+
   const footerRight = resolvePreviewToken(
     hf.footerRight,
     hf.footerCustomRight,
@@ -113,7 +119,7 @@ export const SlideFrame: React.FC<{
         )}
 
         {/* Headline */}
-        {hf.headerEnabled && !(hf.suppressFirstPage && slideNumber === 1) ? (
+        {hf.headerEnabled && !hideBands ? (
           <div
             style={{
               paddingLeft: `${padLeft}px`,
@@ -129,9 +135,9 @@ export const SlideFrame: React.FC<{
             }}
             className="pt-3 pb-1.5 flex justify-between border-solid"
           >
-            <span>{headerLeft}</span>
-            <span>{headerCenter}</span>
-            <span>{headerRight}</span>
+            {renderSlotWithLogo('left', headerLeft, hf.headerLogo, hf.headerLogo.enabled, 'text-left')}
+            {renderSlotWithLogo('center', headerCenter, hf.headerLogo, hf.headerLogo.enabled, 'text-center')}
+            {renderSlotWithLogo('right', headerRight, hf.headerLogo, hf.headerLogo.enabled, 'text-right')}
           </div>
         ) : (
           <div className="h-3" />
@@ -183,8 +189,9 @@ export const SlideFrame: React.FC<{
               </p>
             )}
             <div style={{ fontSize: `${tb.metaSizePt * ptToPx}px` }} className="pt-2 opacity-80">
-              <strong>{config.metadata.author}</strong> — {config.metadata.institution} (
-              {config.metadata.date})
+              <div className="font-bold">{config.metadata.author}</div>
+              <div>{config.metadata.institution}</div>
+              <div>{config.metadata.date}</div>
             </div>
           </div>
         ) : (
@@ -197,21 +204,17 @@ export const SlideFrame: React.FC<{
           >
             <h2
               style={{
-                fontFamily: headingFont,
-                fontWeight: typo.headings.h1.bold ? 700 : 400,
-                fontStyle: typo.headings.h1.italic ? 'italic' : 'normal',
-                color: typo.headings.h1.color,
-                fontSize: `${typo.headings.h1.fontSizePt * ptToPx}px`,
+                ...buildHeadingCss(frameTitle, headingFont, typo.headingLetterSpacingEm, ptToPx),
+                marginTop: 0,
               }}
-              className="mb-4 flex items-center gap-2"
             >
-              {typo.headings.h1.decoration === 'leftBar' && (
+              {frameTitle.decoration === 'leftBar' && (
                 <span
-                  style={{ backgroundColor: typo.headings.h1.color }}
-                  className="inline-block w-1.5 h-[1em]"
+                  style={{ backgroundColor: frameTitle.color }}
+                  className="inline-block w-1 h-[1.05em] mr-2 align-[-0.15em]"
                 />
               )}
-              <span>{t.preview.slideIntroTitle}</span>
+              {t.preview.slideIntroTitle}
             </h2>
 
             <div
@@ -234,6 +237,16 @@ export const SlideFrame: React.FC<{
 
               {config.modules.callouts.enabled && (
                 <div
+                  style={
+                    config.columns.count > 1 && config.columns.ruleWidthPt > 0
+                      ? {
+                          borderLeft: `${config.columns.ruleWidthPt * ptToPx}px solid ${config.columns.ruleColor}`,
+                          paddingLeft: `${(config.columns.gapMm / 2) * MM_TO_PX * slideScale}px`,
+                        }
+                      : undefined
+                  }
+                >
+                <div
                   style={{
                     borderLeft: `3px solid ${typo.accentColor}`,
                     backgroundColor: `${typo.accentColor}12`,
@@ -245,13 +258,14 @@ export const SlideFrame: React.FC<{
                   </div>
                   <div>{t.preview.calloutBody}</div>
                 </div>
+                </div>
               )}
             </div>
           </div>
         )}
 
         {/* Footline */}
-        {hf.footerEnabled && !(hf.suppressFirstPage && slideNumber === 1) ? (
+        {hf.footerEnabled && !hideBands ? (
           <div
             style={{
               paddingLeft: `${padLeft}px`,
@@ -267,9 +281,9 @@ export const SlideFrame: React.FC<{
             }}
             className="pb-2.5 pt-1.5 flex justify-between border-solid"
           >
-            <span>{footerLeft}</span>
-            <span>{footerCenter}</span>
-            <span>{footerRight}</span>
+            {renderSlotWithLogo('left', footerLeft, hf.footerLogo, hf.footerLogo.enabled, 'text-left')}
+            {renderSlotWithLogo('center', footerCenter, hf.footerLogo, hf.footerLogo.enabled, 'text-center')}
+            {renderSlotWithLogo('right', footerRight, hf.footerLogo, hf.footerLogo.enabled, 'text-right')}
           </div>
         ) : (
           <div className="h-3" />

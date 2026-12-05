@@ -42,6 +42,8 @@ export function resolvePreviewToken(
       return formattedPage;
     case 'pageOfTotal':
       if (!formattedPage) return '';
+      // Beamer prints frame counters as "2 / 5".
+      if (config.documentType === 'slides') return `${formattedPage} / ${formattedTotal}`;
       return config.documentLanguage === 'brazilian'
         ? `Página ${formattedPage} de ${formattedTotal}`
         : `Page ${formattedPage} of ${formattedTotal}`;

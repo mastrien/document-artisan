@@ -21,7 +21,6 @@ export const BOOK_PRESETS: PresetDefinition[] = [
     descriptionPt: 'A5 frente e verso, capítulos, Cambria e diálogos literários',
     descriptionEn: 'A5 facing pages, chapters, Cambria & literary dialogue macros',
     badge: 'Book',
-    comingSoon: false,
     config: {
       templateSlug: 'livro-editorial',
       documentType: 'book',

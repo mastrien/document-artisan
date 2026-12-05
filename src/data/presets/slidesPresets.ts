@@ -13,7 +13,7 @@ import {
   PresetDefinition,
 } from './defaults';
 
-export const COMING_SOON_PRESETS: PresetDefinition[] = [
+export const SLIDES_PRESETS: PresetDefinition[] = [
   {
     id: 'academic-slides',
     namePt: 'Apresentação Beamer 16:9',
@@ -21,7 +21,6 @@ export const COMING_SOON_PRESETS: PresetDefinition[] = [
     descriptionPt: 'Slides widescreen com 2 colunas, destaques e rodapé customizado',
     descriptionEn: 'Widescreen slides with 2 columns, callouts & custom footline',
     badge: 'Slides',
-    comingSoon: true,
     config: {
       templateSlug: 'apresentacao-studio',
       documentType: 'slides',
@@ -57,15 +56,15 @@ export const COMING_SOON_PRESETS: PresetDefinition[] = [
         ruleColor: '#e2e8f0',
       },
       typography: {
-        bodyFontId: 'fira-sans',
-        titleFontId: 'fira-sans',
-        headingFontId: 'fira-sans',
-        headerFooterFontId: 'fira-sans',
-        captionFontId: 'fira-sans',
+        bodyFontId: 'system:Calibri',
+        titleFontId: 'system:Calibri',
+        headingFontId: 'system:Calibri',
+        headerFooterFontId: 'system:Calibri',
+        captionFontId: 'system:Calibri',
         monoFontId: 'system:Courier New',
         baseFontSizePt: 11,
         alignment: 'left',
-        lineSpacing: 1.3,
+        lineSpacing: 1.15,
         letterSpacingEm: 0,
         headingLetterSpacingEm: -0.01,
         paragraphIndentMm: 0,

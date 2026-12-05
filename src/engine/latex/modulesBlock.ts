@@ -64,11 +64,16 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
     lines.push('\\RequirePackage{float}');
     if (!isSlides) {
       lines.push('\\RequirePackage{subcaption}');
-      if (img.captionPrefix) {
-        lines.push(
-          `\\addto\\captions${config.documentLanguage}{\\renewcommand{\\figurename}{${escapeLatex(img.captionPrefix)}}}`
-        );
-      }
+    }
+    if (img.captionPrefix) {
+      lines.push(
+        `\\addto\\captions${config.documentLanguage}{\\renewcommand{\\figurename}{${escapeLatex(img.captionPrefix)}}}`
+      );
+    }
+    if (isSlides) {
+      lines.push('\\setbeamertemplate{caption}[numbered]');
+      lines.push('\\setbeamercolor{caption}{fg=artisanFigCaption}');
+    } else {
       const labelFontOpts = [
         img.captionLabelBold ? 'bf' : 'md',
         ...(img.captionLabelUppercase ? ['up'] : []),
@@ -129,12 +134,12 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
     lines.push(`\\setlength{\\tabcolsep}{${tbl.cellPaddingPt}pt}`);
     lines.push(`\\setlength{\\arrayrulewidth}{${tbl.borderWidthPt}pt}`);
     lines.push('\\arrayrulecolor{artisanTableBorder}');
+    if (tbl.captionPrefix) {
+      lines.push(
+        `\\addto\\captions${config.documentLanguage}{\\renewcommand{\\tablename}{${escapeLatex(tbl.captionPrefix)}}}`
+      );
+    }
     if (!isSlides) {
-      if (tbl.captionPrefix) {
-        lines.push(
-          `\\addto\\captions${config.documentLanguage}{\\renewcommand{\\tablename}{${escapeLatex(tbl.captionPrefix)}}}`
-        );
-      }
       lines.push('\\captionsetup[table]{');
       lines.push(`  position=${tbl.captionPosition},`);
       lines.push(`  justification=${captionJustifyLatex(tbl.captionAlign)},`);
@@ -190,7 +195,16 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
     lines.push('');
   }
 
-  if (m.lists.enabled) {
+  if (m.lists.enabled && isSlides) {
+    // enumitem would replace Beamer's list templates, so the markers are set through Beamer.
+    const lst = m.lists;
+    lines.push('% [Module: Custom Lists & Enumerations]');
+    lines.push(`\\setbeamertemplate{itemize item}{${mapBulletSymbolLatex(lst.bulletStyle)}}`);
+    lines.push(
+      `\\setbeamertemplate{enumerate item}{${mapEnumFormatLatex(lst.enumStyle).replace('*', '{enumi}')}}`
+    );
+    lines.push('');
+  } else if (m.lists.enabled) {
     const lst = m.lists;
     lines.push('% [Module: Custom Lists & Enumerations]');
     lines.push('\\RequirePackage{enumitem}');
@@ -243,7 +257,8 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
   if (m.math.enabled) {
     lines.push('% [Module: Math & Theorems]');
     lines.push('\\RequirePackage{amsmath, amssymb, mathtools}');
-    if (m.math.theoremBoxes) {
+    // Beamer already loads amsthm and defines theorem/definition.
+    if (m.math.theoremBoxes && !isSlides) {
       lines.push('\\RequirePackage{amsthm}');
       const thmName = config.documentLanguage === 'brazilian' ? 'Teorema' : 'Theorem';
       const defName = config.documentLanguage === 'brazilian' ? 'Definição' : 'Definition';

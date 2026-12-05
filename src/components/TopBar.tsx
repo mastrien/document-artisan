@@ -89,8 +89,8 @@ export const TopBar: React.FC<{ onOpenExport: () => void }> = ({ onOpenExport })
             {t.topbar.preset}...
           </option>
           {PRESETS.map((preset) => (
-            <option key={preset.id} value={preset.id} disabled={Boolean(preset.comingSoon)}>
-              [{preset.comingSoon ? t.model.comingSoon : preset.badge}]{' '}
+            <option key={preset.id} value={preset.id}>
+              [{preset.badge}]{' '}
               {lang === 'pt' ? preset.namePt : preset.nameEn}
             </option>
           ))}

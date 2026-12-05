@@ -1,7 +1,6 @@
 import { TemplateConfig } from '../types/template';
 import { ARTICLE_PRESETS } from './presets/articlePresets';
 import { BOOK_PRESETS } from './presets/bookPresets';
-import { COMING_SOON_PRESETS } from './presets/comingSoonPresets';
 import {
   createSingleAuthor,
   DEFAULT_FIRST_PAGE_HF,
@@ -17,6 +16,7 @@ import {
 } from './presets/defaults';
 import { MONOGRAPH_PRESETS } from './presets/monographPresets';
 import { REPORT_PRESETS } from './presets/reportPresets';
+import { SLIDES_PRESETS } from './presets/slidesPresets';
 
 export type { PresetDefinition };
 export {
@@ -37,7 +37,7 @@ export const PRESETS: PresetDefinition[] = [
   ...MONOGRAPH_PRESETS,
   ...REPORT_PRESETS,
   ...BOOK_PRESETS,
-  ...COMING_SOON_PRESETS,
+  ...SLIDES_PRESETS,
 ];
 
 export const DEFAULT_CONFIG: TemplateConfig = PRESETS[0].config;

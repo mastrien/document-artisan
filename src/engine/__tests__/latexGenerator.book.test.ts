@@ -19,10 +19,8 @@ function plainStyleBlocks(cls: string): string[] {
 }
 
 describe('latexGenerator — book mode', () => {
-  it('ships the book preset unlocked and limited to fonts installed with Windows', () => {
+  it('limits the book preset to fonts installed with Windows', () => {
     const preset = PRESETS.find((p) => p.id === 'editorial-book')!;
-    expect(preset.comingSoon).toBe(false);
-
     const fontIds = Object.entries(preset.config.typography)
       .filter(([key]) => key.endsWith('FontId'))
       .map(([, id]) => id as string);
