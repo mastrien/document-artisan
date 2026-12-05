@@ -14,7 +14,7 @@ export const ModelPanel: React.FC = () => {
   const docTypes: { id: DocumentType; label: string; icon: React.ReactNode; soon?: boolean }[] = [
     { id: 'article', label: t.model.types.article, icon: <FileText className="w-4 h-4" /> },
     { id: 'monograph', label: t.model.types.monograph, icon: <GraduationCap className="w-4 h-4" /> },
-    { id: 'book', label: t.model.types.book, icon: <BookOpen className="w-4 h-4" />, soon: true },
+    { id: 'book', label: t.model.types.book, icon: <BookOpen className="w-4 h-4" /> },
     {
       id: 'report',
       label: t.model.types.report,

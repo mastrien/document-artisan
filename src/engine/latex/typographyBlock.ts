@@ -1,12 +1,17 @@
 import { HeadingLevelStyle, TemplateConfig } from '../../types/template';
-import { hexToRgbDigits, needsTcolorboxInTypography } from './utils';
+import {
+  HeadingCommand,
+  headingCommandsFor,
+  hexToRgbDigits,
+  needsTcolorboxInTypography,
+} from './utils';
 
 function alignLatexCmd(align: 'left' | 'center' | 'right'): string {
   return align === 'center' ? '\\centering' : align === 'right' ? '\\raggedleft' : '\\raggedright';
 }
 
 export function formatHeadingLevel(
-  cmd: '\\section' | '\\subsection' | '\\subsubsection',
+  cmd: HeadingCommand,
   style: HeadingLevelStyle,
   colorName: string,
   boxBgName: string,
@@ -25,17 +30,12 @@ export function formatHeadingLevel(
   const scCmd = style.transform === 'smallcaps' ? '\\scshape' : '';
   const titleArg = style.transform === 'uppercase' ? '\\MakeUppercase{#1}' : '#1';
 
-  const labelNum =
-    cmd === '\\section'
-      ? '\\thesection'
-      : cmd === '\\subsection'
-        ? '\\thesubsection'
-        : '\\thesubsubsection';
+  const labelNum = `\\the${cmd.slice(1)}`;
   const sepToken =
     style.numberSeparator === 'dot'
       ? '.'
       : style.numberSeparator === 'dash'
-        ? ' --'
+        ? '~\\textendash{}'
         : '';
 
   if (style.decoration === 'box') {
@@ -242,24 +242,28 @@ export function buildTypographyAndHeadingsBlock(config: TemplateConfig): string[
 
     lines.push('');
     lines.push('% --- Heading Hierarchy (H1 / H2 / H3) & Numbering ---');
-    lines.push(`\\setcounter{secnumdepth}{${config.numbering.sectionDepth}}`);
-    lines.push(`\\setcounter{tocdepth}{${config.numbering.tocDepth}}`);
+    const isBook = config.documentType === 'book';
+    const [h1Cmd, h2Cmd, h3Cmd] = headingCommandsFor(config);
+    // \chapter sits at level 0, one above \section, so every depth shifts down by one in books.
+    const depthShift = isBook ? 1 : 0;
+    lines.push(`\\setcounter{secnumdepth}{${config.numbering.sectionDepth - depthShift}}`);
+    lines.push(`\\setcounter{tocdepth}{${config.numbering.tocDepth - depthShift}}`);
     if (config.numbering.sectionStyle === 'roman') {
-      lines.push('\\renewcommand{\\thesection}{\\Roman{section}}');
+      lines.push(`\\renewcommand{\\the${h1Cmd.slice(1)}}{\\Roman{${h1Cmd.slice(1)}}}`);
     } else if (config.numbering.sectionStyle === 'none') {
-      lines.push('\\setcounter{secnumdepth}{0}');
+      lines.push(`\\setcounter{secnumdepth}{${0 - depthShift}}`);
     }
 
     if (needsTcolorboxInTypography(config)) {
       lines.push('\\RequirePackage[most]{tcolorbox}');
     }
     lines.push('\\RequirePackage[explicit]{titlesec}');
-    if (config.frontMatter.sectionStartsNewPage) {
+    if (config.frontMatter.sectionStartsNewPage && !isBook) {
       lines.push('\\newcommand{\\sectionbreak}{\\clearpage}');
     }
     lines.push(
       ...formatHeadingLevel(
-        '\\section',
+        h1Cmd,
         t.headings.h1,
         'artisanH1',
         'artisanH1BoxBg',
@@ -269,7 +273,7 @@ export function buildTypographyAndHeadingsBlock(config: TemplateConfig): string[
     );
     lines.push(
       ...formatHeadingLevel(
-        '\\subsection',
+        h2Cmd,
         t.headings.h2,
         'artisanH2',
         'artisanH2BoxBg',
@@ -279,7 +283,7 @@ export function buildTypographyAndHeadingsBlock(config: TemplateConfig): string[
     );
     lines.push(
       ...formatHeadingLevel(
-        '\\subsubsection',
+        h3Cmd,
         t.headings.h3,
         'artisanH3',
         'artisanH3BoxBg',

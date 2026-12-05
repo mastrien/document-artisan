@@ -1,5 +1,6 @@
 import { TemplateConfig } from '../types/template';
 import { ARTICLE_PRESETS } from './presets/articlePresets';
+import { BOOK_PRESETS } from './presets/bookPresets';
 import { COMING_SOON_PRESETS } from './presets/comingSoonPresets';
 import {
   createSingleAuthor,
@@ -35,6 +36,7 @@ export const PRESETS: PresetDefinition[] = [
   ...ARTICLE_PRESETS,
   ...MONOGRAPH_PRESETS,
   ...REPORT_PRESETS,
+  ...BOOK_PRESETS,
   ...COMING_SOON_PRESETS,
 ];
 

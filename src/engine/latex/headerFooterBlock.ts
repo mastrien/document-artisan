@@ -5,7 +5,13 @@ import {
   RuleStyle,
   TemplateConfig,
 } from '../../types/template';
-import { escapeLatex, hasPreTextualPages, needsEarlyGraphicx } from './utils';
+import { buildBookPageStyles } from './bookBlock';
+import {
+  escapeLatex,
+  hasPreTextualPages,
+  needsEarlyGraphicx,
+  pageNumberingCommand,
+} from './utils';
 
 export function resolveTokenLatex(
   token: HeaderFooterToken,
@@ -240,6 +246,7 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
     lines.push('\\renewcommand{\\headrulewidth}{0pt}');
   }
 
+  const footerStart = lines.length;
   if (hf.footerEnabled) {
     const flText = formatSlotTextLatex(
       resolveTokenLatex(hf.footerLeft, hf.footerCustomLeft, config),
@@ -290,15 +297,25 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
     lines.push('\\renewcommand{\\footrulewidth}{0pt}');
   }
 
-  if (config.frontMatter.startNumberingAtBody && hasPreTextualPages(config)) {
+  const isBook = config.documentType === 'book';
+  const hidesPreTextualNumbers =
+    config.frontMatter.startNumberingAtBody && hasPreTextualPages(config);
+  if (isBook) {
+    lines.push(...buildBookPageStyles(config, lines.slice(footerStart), hidesPreTextualNumbers));
+  }
+
+  if (hidesPreTextualNumbers) {
     lines.push(
       '\\fancypagestyle{plain}{\\fancyhf{}\\renewcommand{\\headrulewidth}{0pt}\\renewcommand{\\footrulewidth}{0pt}}'
     );
     lines.push('\\AtBeginDocument{\\pagestyle{empty}}');
   } else if (hf.firstPageMode === 'empty') {
-    lines.push(
-      '\\fancypagestyle{plain}{\\fancyhf{}\\renewcommand{\\headrulewidth}{0pt}\\renewcommand{\\footrulewidth}{0pt}}'
-    );
+    // In books `plain` is every chapter opening, so only the very first page is blanked.
+    if (!isBook) {
+      lines.push(
+        '\\fancypagestyle{plain}{\\fancyhf{}\\renewcommand{\\headrulewidth}{0pt}\\renewcommand{\\footrulewidth}{0pt}}'
+      );
+    }
     lines.push('\\AtBeginDocument{\\thispagestyle{empty}}');
   } else if (hf.firstPageMode === 'custom') {
     const fp = hf.firstPage;
@@ -360,11 +377,7 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
     lines.push('\\AtBeginDocument{\\thispagestyle{firstpage}}');
   }
 
-  if (config.numbering.pageStyle === 'none') {
-    lines.push('\\pagenumbering{gobble}');
-  } else {
-    lines.push(`\\pagenumbering{${config.numbering.pageStyle}}`);
-  }
+  lines.push(pageNumberingCommand(config));
 
   return lines;
 }
