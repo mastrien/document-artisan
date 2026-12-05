@@ -551,6 +551,7 @@ export const TRANSLATIONS = {
       emptyDesc:
         'Envie um PDF (exportado do Word) ou imagem PNG/JPG para comparar lado a lado enquanto ajusta margens, fontes e títulos.',
       uploadBtn: 'Selecionar PDF ou Imagem',
+      pdfError: 'Não foi possível abrir o PDF. Verifique o arquivo ou recarregue a página.',
       replaceBtn: 'Trocar arquivo',
       syncZoom: 'Sincronizar zoom',
       closeBtn: 'Fechar painel',
@@ -1121,6 +1122,7 @@ export const TRANSLATIONS = {
       emptyDesc:
         'Drop a PDF exported from Word or a PNG/JPG image to compare side-by-side while matching margins, fonts, and headings.',
       uploadBtn: 'Select PDF or Image',
+      pdfError: 'Could not open the PDF. Check the file or reload the page.',
       replaceBtn: 'Replace file',
       syncZoom: 'Sync zoom',
       closeBtn: 'Close pane',

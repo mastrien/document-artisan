@@ -16,6 +16,7 @@ export const ReferencePane: React.FC = () => {
   const [refZoom, setRefZoom] = useState(0.74);
   const [syncZoom, setSyncZoom] = useState(true);
   const [pdfPageCount, setPdfPageCount] = useState(0);
+  const [pdfFailed, setPdfFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pagesHostRef = useRef<HTMLDivElement | null>(null);
 
@@ -39,6 +40,7 @@ export const ReferencePane: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setPdfFailed(false);
     const host = pagesHostRef.current;
     if (!host) return;
     if (!doc || doc.kind !== 'pdf') {
@@ -88,8 +90,10 @@ export const ReferencePane: React.FC = () => {
           wrapper.appendChild(canvas);
           host.appendChild(wrapper);
         }
-      } catch {
-        // Keep current view if a corrupt PDF is picked
+      } catch (err) {
+        // The previously rendered pages stay on screen; only the failure is reported.
+        console.error(err);
+        if (!cancelled) setPdfFailed(true);
       }
     })();
 
@@ -221,7 +225,14 @@ export const ReferencePane: React.FC = () => {
             className="paper-elevation bg-white rounded-xs max-w-none"
           />
         ) : (
-          <div ref={pagesHostRef} className="flex flex-col items-center gap-6" />
+          <>
+            {pdfFailed && (
+              <p role="alert" className="mb-4 text-xs text-red-500 font-medium">
+                {t.reference.pdfError}
+              </p>
+            )}
+            <div ref={pagesHostRef} className="flex flex-col items-center gap-6" />
+          </>
         )}
       </div>
     </div>
