@@ -82,7 +82,12 @@ export function buildFontBlock(config: TemplateConfig): string[] {
   const headingLsPct = Number((t.headingLetterSpacingEm * 100).toFixed(2));
 
   lines.push(`\\setmainfont${formatFontSpecForId(t.bodyFontId, config.customFonts, letterSpacePct)}`);
-  lines.push(`\\setsansfont${formatFontSpecForId(t.headingFontId, config.customFonts, headingLsPct)}`);
+  // Beamer typesets running text in the sans family, so slides map the body font onto it.
+  const isSlides = config.documentType === 'slides';
+  const sansFont = isSlides
+    ? formatFontSpecForId(t.bodyFontId, config.customFonts, letterSpacePct)
+    : formatFontSpecForId(t.headingFontId, config.customFonts, headingLsPct);
+  lines.push(`\\setsansfont${sansFont}`);
   lines.push(`\\setmonofont${formatFontSpecForId(t.monoFontId, config.customFonts, 0)}`);
   lines.push(`\\newfontfamily\\titlefont${formatFontSpecForId(t.titleFontId, config.customFonts, headingLsPct)}`);
   lines.push(`\\newfontfamily\\headingfont${formatFontSpecForId(t.headingFontId, config.customFonts, headingLsPct)}`);
@@ -90,7 +95,7 @@ export function buildFontBlock(config: TemplateConfig): string[] {
   lines.push(`\\newfontfamily\\captionfont${formatFontSpecForId(t.captionFontId, config.customFonts, 0)}`);
 
   const pt = t.baseFontSizePt;
-  if (![10, 11, 12].includes(Math.round(pt))) {
+  if (!isSlides && ![10, 11, 12].includes(Math.round(pt))) {
     lines.push(`\\RequirePackage{fontsize}`);
     lines.push(`\\changefontsize{${pt}pt}`);
   }

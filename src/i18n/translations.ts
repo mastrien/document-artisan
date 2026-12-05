@@ -36,7 +36,6 @@ export const TRANSLATIONS = {
     },
     model: {
       docType: 'Tipo de Documento',
-      comingSoon: 'Em breve',
       types: {
         article: 'Artigo',
         monograph: 'Monografia',
@@ -607,7 +606,6 @@ export const TRANSLATIONS = {
     },
     model: {
       docType: 'Document Type',
-      comingSoon: 'Coming soon',
       types: {
         article: 'Article',
         monograph: 'Monograph',

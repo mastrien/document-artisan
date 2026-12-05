@@ -23,11 +23,11 @@ export function resolveTokenLatex(
     case 'empty':
       return '';
     case 'title':
-      return isSlides ? escapeLatex(config.metadata.title) : '\\theartisantitle';
+      return isSlides ? '\\insertshorttitle' : '\\theartisantitle';
     case 'section':
       return isSlides ? '\\insertsectionhead' : '\\nouppercase{\\leftmark}';
     case 'author':
-      return isSlides ? escapeLatex(config.metadata.author) : '\\theartisanauthor';
+      return isSlides ? '\\insertshortauthor' : '\\theartisanauthor';
     case 'page':
       return isSlides ? '\\insertframenumber' : '\\thepage';
     case 'pageOfTotal':
@@ -37,9 +37,9 @@ export function resolveTokenLatex(
           ? 'Página \\thepage\\ de \\pageref{LastPage}'
           : 'Page \\thepage\\ of \\pageref{LastPage}';
     case 'date':
-      return isSlides ? escapeLatex(config.metadata.date) : '\\theartisandate';
+      return isSlides ? '\\insertshortdate' : '\\theartisandate';
     case 'institution':
-      return isSlides ? escapeLatex(config.metadata.institution) : '\\theartisaninstitution';
+      return isSlides ? '\\insertshortinstitute' : '\\theartisaninstitution';
     case 'custom':
       return escapeLatex(customText);
   }
@@ -65,6 +65,14 @@ export function renderLogoLatex(logo: HeaderFooterLogoConfig): string {
     return `\\raisebox{\\dimexpr -0.35\\height + ${logo.verticalOffsetMm}mm\\relax}{${imgCmd}}`;
   }
   return '\\fbox{\\scriptsize LOGO}';
+}
+
+export function wrapSlotBackground(
+  content: string,
+  bgEnabled: boolean,
+  bgColorName: string
+): string {
+  return content && bgEnabled ? `\\colorbox{${bgColorName}}{${content}}` : content;
 }
 
 export function buildRuleCommand(
@@ -105,66 +113,6 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
   const hf = config.headerFooter;
   const lines: string[] = [];
 
-  if (config.documentType === 'slides') {
-    lines.push('% --- Beamer Header, Footer & Colors ---');
-    lines.push('\\setbeamertemplate{navigation symbols}{}');
-    lines.push('\\setbeamercolor{structure}{fg=artisanAccent}');
-    lines.push('\\setbeamercolor{normal text}{fg=artisanText,bg=artisanPaper}');
-    lines.push('\\setbeamercolor{frametitle}{fg=artisanAccent}');
-    if (hf.headerEnabled) {
-      const hLeft = resolveTokenLatex(hf.headerLeft, hf.headerCustomLeft, config);
-      const hCenter = resolveTokenLatex(hf.headerCenter, hf.headerCustomCenter, config);
-      const hRight = resolveTokenLatex(hf.headerRight, hf.headerCustomRight, config);
-      lines.push('\\setbeamertemplate{headline}{');
-      lines.push('  \\leavevmode\\hbox to \\paperwidth{%');
-      lines.push(`    \\hspace*{${config.page.margins.left}${config.page.unit}}`);
-      lines.push(
-        `    \\parbox{\\dimexpr\\paperwidth-${config.page.margins.left + config.page.margins.right}${config.page.unit}\\relax}{%`
-      );
-      lines.push(
-        `      \\vspace{4pt}\\hffont\\fontsize{${hf.headerFontSizePt}}{${(hf.headerFontSizePt * 1.2).toFixed(1)}}\\selectfont\\color{artisanHeaderText}`
-      );
-      lines.push(
-        `      ${hf.headerBold ? '\\bfseries ' : ''}${hf.headerItalic ? '\\itshape ' : ''}${hf.headerUppercase ? '\\MakeUppercase{' : ''}${hLeft}${hf.headerUppercase ? '}' : ''} \\hfill ${hCenter} \\hfill ${hRight}`
-      );
-      if (hf.headerRulePt > 0) {
-        lines.push(`      \\\\[2pt]{\\color{artisanHeaderRule}\\hrule height ${hf.headerRulePt}pt}`);
-      }
-      lines.push('    }%');
-      lines.push('  }%');
-      lines.push('}');
-    } else {
-      lines.push('\\setbeamertemplate{headline}{}');
-    }
-
-    if (hf.footerEnabled) {
-      const fLeft = resolveTokenLatex(hf.footerLeft, hf.footerCustomLeft, config);
-      const fCenter = resolveTokenLatex(hf.footerCenter, hf.footerCustomCenter, config);
-      const fRight = resolveTokenLatex(hf.footerRight, hf.footerCustomRight, config);
-      lines.push('\\setbeamertemplate{footline}{');
-      lines.push('  \\leavevmode\\hbox to \\paperwidth{%');
-      lines.push(`    \\hspace*{${config.page.margins.left}${config.page.unit}}`);
-      lines.push(
-        `    \\parbox{\\dimexpr\\paperwidth-${config.page.margins.left + config.page.margins.right}${config.page.unit}\\relax}{%`
-      );
-      if (hf.footerRulePt > 0) {
-        lines.push(`      {\\color{artisanFooterRule}\\hrule height ${hf.footerRulePt}pt}\\\\[2pt]`);
-      }
-      lines.push(
-        `      \\hffont\\fontsize{${hf.footerFontSizePt}}{${(hf.footerFontSizePt * 1.2).toFixed(1)}}\\selectfont\\color{artisanFooterText}`
-      );
-      lines.push(
-        `      ${hf.footerBold ? '\\bfseries ' : ''}${hf.footerItalic ? '\\itshape ' : ''}${fLeft} \\hfill ${fCenter} \\hfill ${fRight}\\vspace{4pt}`
-      );
-      lines.push('    }%');
-      lines.push('  }%');
-      lines.push('}');
-    } else {
-      lines.push('\\setbeamertemplate{footline}{}');
-    }
-    return lines;
-  }
-
   lines.push('% --- Headers & Footers ---');
   if (needsEarlyGraphicx(config)) {
     lines.push('\\RequirePackage{graphicx}');
@@ -193,9 +141,6 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
   const hStyle = `\\hffont\\fontsize{${hf.headerFontSizePt}}{${(hf.headerFontSizePt * 1.2).toFixed(1)}}\\selectfont${hf.headerBold ? '\\bfseries ' : ''}${hf.headerItalic ? '\\itshape ' : ''}\\color{artisanHeaderText}`;
   const fStyle = `\\hffont\\fontsize{${hf.footerFontSizePt}}{${(hf.footerFontSizePt * 1.2).toFixed(1)}}\\selectfont${hf.footerBold ? '\\bfseries ' : ''}${hf.footerItalic ? '\\itshape ' : ''}\\color{artisanFooterText}`;
 
-  const wrapSlotBg = (content: string, bgEnabled: boolean, bgColorName: string) =>
-    content && bgEnabled ? `\\colorbox{${bgColorName}}{${content}}` : content;
-
   if (hf.headerEnabled) {
     const hlText = formatSlotTextLatex(
       resolveTokenLatex(hf.headerLeft, hf.headerCustomLeft, config),
@@ -213,17 +158,17 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
       hf.headerUppercase
     );
 
-    const hl = wrapSlotBg(
+    const hl = wrapSlotBackground(
       composeSlotWithLogo('left', hlText, hf.headerLogo, true),
       hf.headerBgEnabled,
       'artisanHeaderBg'
     );
-    const hc = wrapSlotBg(
+    const hc = wrapSlotBackground(
       composeSlotWithLogo('center', hcText, hf.headerLogo, true),
       hf.headerBgEnabled,
       'artisanHeaderBg'
     );
-    const hr = wrapSlotBg(
+    const hr = wrapSlotBackground(
       composeSlotWithLogo('right', hrText, hf.headerLogo, true),
       hf.headerBgEnabled,
       'artisanHeaderBg'
@@ -264,17 +209,17 @@ export function buildHeaderFooterBlock(config: TemplateConfig): string[] {
       hf.footerUppercase
     );
 
-    const fl = wrapSlotBg(
+    const fl = wrapSlotBackground(
       composeSlotWithLogo('left', flText, hf.footerLogo, true),
       hf.footerBgEnabled,
       'artisanFooterBg'
     );
-    const fc = wrapSlotBg(
+    const fc = wrapSlotBackground(
       composeSlotWithLogo('center', fcText, hf.footerLogo, true),
       hf.footerBgEnabled,
       'artisanFooterBg'
     );
-    const fr = wrapSlotBg(
+    const fr = wrapSlotBackground(
       composeSlotWithLogo('right', frText, hf.footerLogo, true),
       hf.footerBgEnabled,
       'artisanFooterBg'

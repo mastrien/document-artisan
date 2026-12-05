@@ -8,53 +8,28 @@ import {
   pageNumberingCommand,
   sanitizeSlug,
 } from './utils';
+import {
+  buildSampleCiteCommand,
+  buildSampleCodeListing,
+  buildSampleDialogue,
+  buildSampleEquation,
+  buildSampleFigureHint,
+  buildSampleTable,
+  buildSampleTheorem,
+  isPortugueseSample,
+} from './sampleSnippets';
+import { buildSlidesSampleContent } from './slidesSample';
 
 export function buildSampleContent(
   config: TemplateConfig,
   contentMode: 'example' | 'minimal'
 ): string[] {
-  const isPt = config.documentLanguage === 'brazilian';
+  const isPt = isPortugueseSample(config);
   const m = config.modules;
   const fm = config.frontMatter;
 
   if (config.documentType === 'slides') {
-    const lines: string[] = ['\\begin{frame}[plain]', '  \\titlepage', '\\end{frame}', ''];
-    if (contentMode === 'minimal') {
-      lines.push(`\\begin{frame}{${isPt ? 'Primeiro Slide' : 'First Slide'}}`);
-      lines.push(`  ${isPt ? 'Comece seu conteúdo aqui.' : 'Start your slide content here.'}`);
-      lines.push('\\end{frame}');
-      return lines;
-    }
-
-    lines.push(`\\section{${isPt ? 'Visão Geral' : 'Overview'}}`);
-    lines.push(`\\begin{frame}{${isPt ? 'Arquitetura do Modelo' : 'Template Architecture'}}`);
-    if (config.columns.count > 1) {
-      lines.push(`  \\begin{multicols}{${config.columns.count}}`);
-    }
-    lines.push('  \\begin{itemize}');
-    lines.push(
-      `    \\item ${isPt ? 'Separação entre conteúdo e estilo (.cls / .sty)' : 'Clean separation of content and styling (.cls / .sty)'}`
-    );
-    lines.push(
-      `    \\item ${isPt ? 'Margens, colunas e tipografia consistentes' : 'Consistent margins, columns, and typography'}`
-    );
-    lines.push(
-      `    \\item ${isPt ? 'Suporte completo a módulos LaTeX' : 'Modular LaTeX package integration'}`
-    );
-    lines.push('  \\end{itemize}');
-    if (m.callouts.enabled) {
-      lines.push('');
-      lines.push(`  \\begin{destaque}[${isPt ? 'Destaque' : 'Highlight'}]`);
-      lines.push(
-        `    ${isPt ? 'Bloco configurado pelo módulo de caixas de destaque.' : 'Block styled via the Callouts module.'}`
-      );
-      lines.push('  \\end{destaque}');
-    }
-    if (config.columns.count > 1) {
-      lines.push('  \\end{multicols}');
-    }
-    lines.push('\\end{frame}');
-    return lines;
+    return buildSlidesSampleContent(config, contentMode);
   }
 
   const lines: string[] = [];
@@ -143,10 +118,7 @@ export function buildSampleContent(
     lines.push(`\\begin{multicols}{${config.columns.count}}`);
   }
   if (!isBook) lines.push(openingHeading);
-  const citeCmd =
-    m.citations.style === 'abnt'
-      ? ' \\cite{silva2024,bringhurst2012}'
-      : ' \\parencite{silva2024,bringhurst2012}';
+  const citeCmd = ` ${buildSampleCiteCommand(config)}`;
   const footnoteCmd = m.footnotes.enabled
     ? `\\footnote{${isPt ? 'Nota explicativa formatada automaticamente segundo os parâmetros do modelo.' : 'Explanatory footnote formatted automatically by the template.'}}`
     : '';
@@ -187,14 +159,7 @@ export function buildSampleContent(
 
   if (m.dialogues.enabled) {
     lines.push(`${h2Cmd}{${isPt ? 'Exemplo de Diálogo' : 'Dialogue Sample'}}`);
-    lines.push('\\begin{dialogoblock}');
-    lines.push(
-      `  \\dialogo{Clara}{${isPt ? 'Ajustamos as margens e a largura das colunas antes da publicação?' : 'Did we finalize the margins and column widths before publishing?'}}`
-    );
-    lines.push(
-      `  \\dialogo{Mateus}{${isPt ? 'Sim, e a fluidez da leitura melhorou imediatamente.' : 'Yes, and the reading rhythm improved immediately.'}}`
-    );
-    lines.push('\\end{dialogoblock}');
+    lines.push(...buildSampleDialogue(config));
     lines.push('');
   }
 
@@ -211,85 +176,27 @@ export function buildSampleContent(
 
   if (m.math.enabled) {
     lines.push(`${h2Cmd}{${isPt ? 'Expressão Matemática' : 'Mathematical Expression'}}`);
-    if (m.math.numberedEquations) {
-      lines.push('\\begin{equation}');
-      lines.push('  E_{\\text{grid}} = \\sum_{i=1}^{n} \\frac{w_i \\cdot \\lambda_i}{\\Delta m}');
-      lines.push('\\end{equation}');
-    } else {
-      lines.push('\\[ E_{\\text{grid}} = \\sum_{i=1}^{n} \\frac{w_i \\cdot \\lambda_i}{\\Delta m} \\]');
-    }
+    lines.push(...buildSampleEquation(config));
     if (m.math.theoremBoxes) {
-      lines.push('\\begin{theorem}');
-      lines.push(
-        isPt
-          ? 'Para margens consistentes, a legibilidade ótima ocorre entre 55 e 75 caracteres por linha.'
-          : 'Across consistent margins, optimal readability occurs between 55 and 75 characters per line.'
-      );
-      lines.push('\\end{theorem}');
+      lines.push(...buildSampleTheorem(config));
     }
     lines.push('');
   }
 
   if (m.tables.enabled) {
-    const tbl = m.tables;
     lines.push(`${h2Cmd}{${isPt ? 'Tabela Estruturada' : 'Structured Table'}}`);
-    lines.push('\\begin{table}[h!]');
-    lines.push(
-      `  \\centering\\fontsize{${tbl.fontSizePt}}{${(tbl.fontSizePt * 1.2).toFixed(1)}}\\selectfont`
-    );
-    if (tbl.captionPosition === 'top') {
-      lines.push(`  \\caption{${isPt ? 'Parâmetros do modelo' : 'Template configuration summary'}}`);
-    }
-    const colSpec = tbl.style === 'grid' ? '|l|l|l|' : 'lll';
-    lines.push(`  \\begin{tabular}{${colSpec}}`);
-    lines.push(tbl.style === 'grid' || tbl.style === 'abnt-open' || tbl.style === 'horizontal' ? '    \\hline' : '    \\toprule');
-    const hdrRow = tbl.headerTint ? '    \\rowcolor{artisanTableHeaderBg} ' : '    ';
-    const hdrFmt = (txt: string) => {
-      const styled = tbl.headerUppercase ? txt.toUpperCase() : txt;
-      const bolded = tbl.headerBold ? `\\textbf{${styled}}` : styled;
-      return `\\color{artisanTableHeaderFg}${bolded}`;
-    };
-    lines.push(
-      isPt
-        ? `${hdrRow}${hdrFmt('Componente')} & ${hdrFmt('Configuração')} & ${hdrFmt('Estado')} \\\\`
-        : `${hdrRow}${hdrFmt('Component')} & ${hdrFmt('Setting')} & ${hdrFmt('Status')} \\\\`
-    );
-    lines.push(tbl.style === 'grid' || tbl.style === 'abnt-open' || tbl.style === 'horizontal' ? '    \\hline' : '    \\midrule');
-    lines.push(
-      `    ${isPt ? 'Geometria' : 'Geometry'} & ${config.page.size.toUpperCase()} & Active \\\\`
-    );
-    lines.push(`    ${isPt ? 'Motor' : 'Engine'} & ${config.engine} & Ready \\\\`);
-    lines.push(tbl.style === 'grid' || tbl.style === 'abnt-open' || tbl.style === 'horizontal' ? '    \\hline' : '    \\bottomrule');
-    lines.push('  \\end{tabular}');
-    if (tbl.captionPosition === 'bottom') {
-      lines.push(`  \\caption{${isPt ? 'Parâmetros do modelo' : 'Template configuration summary'}}`);
-    }
-    if (tbl.showSourceLine) {
-      const prefixTex = tbl.sourcePrefixBold
-        ? `\\textbf{${escapeLatex(tbl.sourcePrefix)}}`
-        : escapeLatex(tbl.sourcePrefix);
-      lines.push(
-        `  \\artisansource[${tbl.sourceAlign}]{${prefixTex} ${isPt ? 'Dados de configuração do Document Artisan (2026).' : 'Document Artisan configuration (2026).'}}`
-      );
-    }
-    lines.push('\\end{table}');
+    lines.push(...buildSampleTable(config));
     lines.push('');
   }
 
   if (m.code.enabled) {
     lines.push(`${h2Cmd}{${isPt ? 'Trecho de Código' : 'Code Snippet'}}`);
-    lines.push('\\begin{lstlisting}[language=Python]');
-    lines.push('def compute_measure(page_width_mm, margin_left, margin_right):');
-    lines.push('    return page_width_mm - (margin_left + margin_right)');
-    lines.push('\\end{lstlisting}');
+    lines.push(...buildSampleCodeListing());
     lines.push('');
   }
 
   if (m.images.enabled) {
-    lines.push('% Example figure macro (place sample.png inside your graphics folder):');
-    lines.push(
-      `% \\artisanfigure{sample.png}{${isPt ? 'Legenda da figura' : 'Figure caption'}}{${isPt ? 'Elaborado pelo autor (2026).' : 'Author (2026).'}}`
-    );
+    lines.push(...buildSampleFigureHint(config));
     lines.push('');
   }
 

@@ -357,8 +357,6 @@ describe('latexGenerator', () => {
 
   it('enables report preset with separated metadata.tex, title box radius, decoupled author alignment, bold Fonte, and custom references title', () => {
     const reportPreset = PRESETS.find((p) => p.id === 'technical-report')!;
-    expect(reportPreset.comingSoon).toBe(false);
-
     const cls = buildClassFile(reportPreset.config);
     const metaTex = buildMetadataTex(reportPreset.config);
     const mainTex = buildMainTex(reportPreset.config, 'class', 'example');

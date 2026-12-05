@@ -21,7 +21,6 @@ export const ARTICLE_PRESETS: PresetDefinition[] = [
     descriptionPt: 'A4, margens 3/2 cm, 12pt, entrelinhas 1.5, legendas ABNT com Fonte',
     descriptionEn: 'A4, 3/2 cm margins, 12pt, 1.5 leading, ABNT captions & source line',
     badge: 'ABNT',
-    comingSoon: false,
     config: {
       templateSlug: 'artigo-abnt',
       documentType: 'article',
@@ -276,7 +275,6 @@ export const ARTICLE_PRESETS: PresetDefinition[] = [
     descriptionPt: 'Layout em 2 colunas, estilo IEEE, equações e código',
     descriptionEn: 'Two-column layout, IEEE citations, math & code listings',
     badge: '2-Col',
-    comingSoon: false,
     config: {
       templateSlug: 'paper-two-column',
       documentType: 'article',
@@ -532,7 +530,6 @@ export const ARTICLE_PRESETS: PresetDefinition[] = [
     descriptionPt: '1ª página personalizada com logo + linha dupla; rodapé Página X de Y',
     descriptionEn: 'Custom 1st page masthead with logo + double rule & Page X of Y footer',
     badge: 'Journal',
-    comingSoon: false,
     config: {
       templateSlug: 'artigo-institucional',
       documentType: 'article',

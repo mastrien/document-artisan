@@ -17,7 +17,6 @@ export const REPORT_PRESETS: PresetDefinition[] = [
     descriptionPt: 'Caixa de título com borda arredondada, autores estruturados, Fonte em negrito e caixas de seção',
     descriptionEn: 'Rounded title box, structured authors, bold Source line & boxed section headings',
     badge: 'Report',
-    comingSoon: false,
     config: {
       templateSlug: 'relatorio-tecnico',
       documentType: 'report',

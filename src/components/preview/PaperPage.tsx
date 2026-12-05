@@ -2,7 +2,7 @@ import React from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { PAPER_SPECS } from '../../data/fonts';
 import { useI18n } from '../../i18n/LanguageContext';
-import { HeadingLevelStyle, HeaderFooterLogoConfig, LogoSlot, TemplateConfig } from '../../types/template';
+import { HeadingLevelStyle, TemplateConfig } from '../../types/template';
 import {
   formatCaptionSeparator,
   formatInlineCitation,
@@ -11,52 +11,8 @@ import {
   resolvePreviewToken,
   resolveRoleFontFamily,
 } from './previewHelpers';
-
-function buildHeadingCss(
-  style: HeadingLevelStyle,
-  fontFamily: string,
-  letterSpacingEm: number,
-  ptToPx: number
-): React.CSSProperties {
-  const base: React.CSSProperties = {
-    fontFamily,
-    fontSize: `${style.fontSizePt * ptToPx}px`,
-    fontWeight: style.bold ? 700 : 400,
-    fontStyle: style.italic ? 'italic' : 'normal',
-    letterSpacing: `${letterSpacingEm}em`,
-    textTransform: style.transform === 'uppercase' ? 'uppercase' : 'none',
-    fontVariant: style.transform === 'smallcaps' ? 'small-caps' : 'normal',
-    textAlign: style.alignment,
-    color: style.color,
-    marginTop: `${style.spaceBeforePt * ptToPx}px`,
-    marginBottom: `${style.spaceAfterPt * ptToPx}px`,
-  };
-
-  if (style.decoration === 'box') {
-    const bw = style.box.borderWidthPt * ptToPx;
-    return {
-      ...base,
-      display: style.box.fullWidth ? 'block' : 'table',
-      marginLeft:
-        !style.box.fullWidth && (style.alignment === 'center' || style.alignment === 'right')
-          ? 'auto'
-          : undefined,
-      marginRight: !style.box.fullWidth && style.alignment === 'center' ? 'auto' : undefined,
-      backgroundColor: style.box.bgColor,
-      padding: `${style.box.paddingYPt * ptToPx}px ${style.box.paddingXPt * ptToPx}px`,
-      borderRadius: `${style.box.radiusPt * ptToPx}px`,
-      borderStyle: 'solid',
-      borderColor: style.box.borderColor,
-      borderWidth: style.box.borderLeftOnly ? `0 0 0 ${bw}px` : `${bw}px`,
-    };
-  }
-
-  return {
-    ...base,
-    borderBottom: style.decoration === 'bottomRule' ? `1px solid ${style.color}` : 'none',
-    paddingBottom: style.decoration === 'bottomRule' ? '2px' : undefined,
-  };
-}
+import { buildHeadingCss } from './headingCss';
+import { renderSlotWithLogo } from './slotWithLogo';
 
 export const PaperPage: React.FC<{
   config: TemplateConfig;
@@ -199,72 +155,6 @@ export const PaperPage: React.FC<{
     hf.headerRulePt > 0 && (!isCustomFirstPage || hf.firstPage.showHeaderRule);
   const showFooterRule =
     hf.footerRulePt > 0 && (!isCustomFirstPage || hf.firstPage.showFooterRule);
-
-  const renderSlotWithLogo = (
-    slot: LogoSlot,
-    text: string,
-    logo: HeaderFooterLogoConfig,
-    logoEnabled: boolean,
-    alignClass: string
-  ) => {
-    const hasLogoHere = logoEnabled && logo.slot === slot;
-    const logoNode = hasLogoHere ? (
-      logo.dataUrl ? (
-        <img
-          src={logo.dataUrl}
-          alt={logo.fileName ?? 'Logo'}
-          style={{
-            height: `${logo.heightMm * MM_TO_PX}px`,
-            transform: `translateY(${-logo.verticalOffsetMm * MM_TO_PX}px)`,
-            opacity: logo.opacity,
-          }}
-          className="object-contain shrink-0"
-        />
-      ) : (
-        <span
-          style={{
-            height: `${Math.min(logo.heightMm, 12) * MM_TO_PX}px`,
-            transform: `translateY(${-logo.verticalOffsetMm * MM_TO_PX}px)`,
-            opacity: logo.opacity,
-          }}
-          className="px-1.5 inline-flex items-center justify-center text-[9px] font-mono border border-current/40 rounded-xs opacity-70 shrink-0"
-        >
-          LOGO
-        </span>
-      )
-    ) : null;
-
-    const textNode =
-      text && (!hasLogoHere || logo.placement !== 'replaceSlot') ? (
-        <span className="whitespace-pre-line leading-tight">{text}</span>
-      ) : null;
-
-    const justify =
-      alignClass === 'text-right'
-        ? 'justify-end'
-        : alignClass === 'text-center'
-          ? 'justify-center'
-          : 'justify-start';
-
-    return (
-      <span
-        style={{ gap: `${logo.gapMm * MM_TO_PX}px` }}
-        className={`flex items-center ${justify} ${alignClass} min-w-0`}
-      >
-        {hasLogoHere && logo.placement === 'afterText' ? (
-          <>
-            {textNode}
-            {logoNode}
-          </>
-        ) : (
-          <>
-            {logoNode}
-            {textNode}
-          </>
-        )}
-      </span>
-    );
-  };
 
   const paragraphStyle: React.CSSProperties = {
     textIndent: typo.paragraphIndentMm > 0 ? `${typo.paragraphIndentMm * MM_TO_PX}px` : '0px',

@@ -46,7 +46,6 @@ export interface PresetDefinition {
   descriptionPt: string;
   descriptionEn: string;
   badge: string;
-  comingSoon?: boolean;
   config: TemplateConfig;
 }
 
