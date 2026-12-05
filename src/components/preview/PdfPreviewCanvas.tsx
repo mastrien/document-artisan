@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
 import {
   AlertCircle,
   CheckCircle2,
@@ -15,11 +14,7 @@ import { isTauriRuntime } from '../../engine/compiler';
 import { sanitizeSlug } from '../../engine/latexGenerator';
 import { useI18n } from '../../i18n/LanguageContext';
 import { useTemplate } from '../../state/TemplateContext';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+import { loadPdfjs } from './pdfjsLoader';
 
 export const PdfPreviewCanvas: React.FC = () => {
   const { t } = useI18n();
@@ -57,7 +52,9 @@ export const PdfPreviewCanvas: React.FC = () => {
     (async () => {
       try {
         setRenderError(null);
-        const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(0) });
+        const pdfjs = await loadPdfjs();
+        if (cancelled) return;
+        const loadingTask = pdfjs.getDocument({ data: bytes.slice(0) });
         const pdf = await loadingTask.promise;
         if (cancelled) return;
 

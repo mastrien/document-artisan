@@ -1,13 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
 import { FileUp, Image as ImageIcon, Link2, Upload, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useI18n } from '../../i18n/LanguageContext';
 import { useTemplate } from '../../state/TemplateContext';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+import { loadPdfjs } from './pdfjsLoader';
 
 type ReferenceDoc =
   | { kind: 'pdf'; name: string; bytes: Uint8Array }
@@ -21,6 +16,7 @@ export const ReferencePane: React.FC = () => {
   const [refZoom, setRefZoom] = useState(0.74);
   const [syncZoom, setSyncZoom] = useState(true);
   const [pdfPageCount, setPdfPageCount] = useState(0);
+  const [pdfFailed, setPdfFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pagesHostRef = useRef<HTMLDivElement | null>(null);
 
@@ -44,6 +40,7 @@ export const ReferencePane: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setPdfFailed(false);
     const host = pagesHostRef.current;
     if (!host) return;
     if (!doc || doc.kind !== 'pdf') {
@@ -54,7 +51,9 @@ export const ReferencePane: React.FC = () => {
 
     (async () => {
       try {
-        const pdf = await pdfjsLib.getDocument({ data: doc.bytes.slice(0) }).promise;
+        const pdfjs = await loadPdfjs();
+        if (cancelled) return;
+        const pdf = await pdfjs.getDocument({ data: doc.bytes.slice(0) }).promise;
         if (cancelled) return;
         setPdfPageCount(pdf.numPages);
         host.innerHTML = '';
@@ -91,8 +90,10 @@ export const ReferencePane: React.FC = () => {
           wrapper.appendChild(canvas);
           host.appendChild(wrapper);
         }
-      } catch {
-        // Keep current view if a corrupt PDF is picked
+      } catch (err) {
+        // The previously rendered pages stay on screen; only the failure is reported.
+        console.error(err);
+        if (!cancelled) setPdfFailed(true);
       }
     })();
 
@@ -224,7 +225,14 @@ export const ReferencePane: React.FC = () => {
             className="paper-elevation bg-white rounded-xs max-w-none"
           />
         ) : (
-          <div ref={pagesHostRef} className="flex flex-col items-center gap-6" />
+          <>
+            {pdfFailed && (
+              <p role="alert" className="mb-4 text-xs text-red-500 font-medium">
+                {t.reference.pdfError}
+              </p>
+            )}
+            <div ref={pagesHostRef} className="flex flex-col items-center gap-6" />
+          </>
         )}
       </div>
     </div>
