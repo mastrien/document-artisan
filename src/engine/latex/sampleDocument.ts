@@ -79,12 +79,8 @@ export function buildSampleContent(
   }
   if (!fm.coverPage.enabled && !fm.titleSheet.enabled) {
     lines.push('\\maketitle');
-    if (isBook) {
-      if (config.headerFooter.firstPageMode !== 'custom') {
-        lines.push('\\thispagestyle{empty}');
-      }
-      lines.push('\\clearpage');
-    }
+    // The title block gets a page of its own; its page style follows firstPageMode in the class.
+    if (isBook) lines.push('\\clearpage');
   }
   if (fm.abstractBlock.enabled) {
     lines.push('\\artisanabstract');

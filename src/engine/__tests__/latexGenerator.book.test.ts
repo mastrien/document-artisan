@@ -160,6 +160,21 @@ describe('latexGenerator — book mode', () => {
     expect(mainTex(bookConfig())).not.toContain('\\pagenumbering');
   });
 
+  it.each(['same', 'empty', 'custom'] as const)(
+    'leaves the title page style to the class when firstPageMode is %s',
+    (firstPageMode) => {
+      const config = bookConfig((c) => {
+        c.headerFooter.firstPageMode = firstPageMode;
+      });
+      const tex = mainTex(config);
+      expect(tex).toContain('\\maketitle\n\\clearpage');
+      expect(tex).not.toContain('\\thispagestyle');
+      expect(buildClassFile(config).includes('\\AtBeginDocument{\\thispagestyle{empty}}')).toBe(
+        firstPageMode === 'empty'
+      );
+    }
+  );
+
   it('uses chapters in the minimal skeleton', () => {
     const tex = buildMainTex(bookConfig(), 'class', 'minimal');
     expect(tex).toContain('\\chapter{Introdução}');
