@@ -1,13 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
 import { FileUp, Image as ImageIcon, Link2, Upload, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useI18n } from '../../i18n/LanguageContext';
 import { useTemplate } from '../../state/TemplateContext';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+import { loadPdfjs } from './pdfjsLoader';
 
 type ReferenceDoc =
   | { kind: 'pdf'; name: string; bytes: Uint8Array }
@@ -54,7 +49,9 @@ export const ReferencePane: React.FC = () => {
 
     (async () => {
       try {
-        const pdf = await pdfjsLib.getDocument({ data: doc.bytes.slice(0) }).promise;
+        const pdfjs = await loadPdfjs();
+        if (cancelled) return;
+        const pdf = await pdfjs.getDocument({ data: doc.bytes.slice(0) }).promise;
         if (cancelled) return;
         setPdfPageCount(pdf.numPages);
         host.innerHTML = '';

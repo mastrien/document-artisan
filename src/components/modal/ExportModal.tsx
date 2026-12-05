@@ -9,6 +9,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t } = useI18n();
   const { config, updateConfig, importConfigJson } = useTemplate();
   const [downloading, setDownloading] = useState(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
 
   const opts = config.exportOptions;
@@ -20,8 +21,12 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const handleDownloadZip = async () => {
     if (!canExport) return;
     setDownloading(true);
+    setDownloadFailed(false);
     try {
       await exportTemplateZip(config);
+    } catch (err) {
+      console.error(err);
+      setDownloadFailed(true);
     } finally {
       setDownloading(false);
     }
@@ -190,6 +195,12 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               ))}
             </div>
           </div>
+
+          {downloadFailed && (
+            <p role="alert" className="text-xs text-red-500 font-medium">
+              {t.exportModal.downloadError}
+            </p>
+          )}
 
           {/* ZIP Tree Preview */}
           <div className="space-y-1.5">

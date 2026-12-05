@@ -1,8 +1,8 @@
-import JSZip from 'jszip';
 import { TemplateConfig } from '../types/template';
 import { generateProjectBundle, sanitizeSlug } from './latexGenerator';
 
-export async function exportTemplateZip(config: TemplateConfig): Promise<void> {
+export async function buildTemplateZip(config: TemplateConfig) {
+  const { default: JSZip } = await import('jszip');
   const slug = sanitizeSlug(config.templateSlug);
   const zip = new JSZip();
   const rootFolder = zip.folder(`${slug}-latex-template`);
@@ -15,6 +15,12 @@ export async function exportTemplateZip(config: TemplateConfig): Promise<void> {
     rootFolder.file(file.path, file.content);
   }
 
+  return zip;
+}
+
+export async function exportTemplateZip(config: TemplateConfig): Promise<void> {
+  const slug = sanitizeSlug(config.templateSlug);
+  const zip = await buildTemplateZip(config);
   const blob = await zip.generateAsync({ type: 'blob' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
