@@ -5,7 +5,8 @@ import { attrOf, childOf, XmlElement } from './xmlTree';
 export type Segment =
   | { kind: 'text'; text: string; run: RunProps }
   | { kind: 'field'; field: string; run: RunProps }
-  | { kind: 'tab' }
+  /** `align` is only known up front for absolute position tabs (w:ptab). */
+  | { kind: 'tab'; align?: string }
   | { kind: 'image'; relationshipId: string; heightEmu: number };
 
 export interface Paragraph {
@@ -71,7 +72,7 @@ export function readParagraph(element: XmlElement, styles: StyleSheet): Paragrap
       } else if (node.name === 'w:t') {
         segments.push({ kind: 'text', text: node.text, run: props });
       } else if (node.name === 'w:tab' || node.name === 'w:ptab') {
-        segments.push({ kind: 'tab' });
+        segments.push({ kind: 'tab', align: attrOf(node, 'w:alignment') });
       } else if (['w:drawing', 'w:pict', 'mc:AlternateContent'].includes(node.name)) {
         const image = findImage(node);
         if (image) segments.push(image);

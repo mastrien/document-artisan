@@ -30,6 +30,10 @@ function toElements(nodes: OrderedNode[]): { children: XmlElement[]; text: strin
     const name = Object.keys(node).find((key) => key !== ':@');
     if (!name || name.startsWith('?')) continue;
     const inner = toElements((node[name] as OrderedNode[]) ?? []);
+    // Word stores text boxes twice; the fallback copy would duplicate their text.
+    if (name === 'mc:AlternateContent' && inner.children.some((c) => c.name === 'mc:Choice')) {
+      inner.children = inner.children.filter((c) => c.name !== 'mc:Fallback');
+    }
     children.push({ name, attrs: (node[':@'] as Record<string, string>) ?? {}, ...inner });
   }
   return { children, text };

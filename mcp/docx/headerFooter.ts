@@ -38,25 +38,30 @@ const FIELD_TOKENS: Record<string, HeaderFooterToken> = {
   STYLEREF: 'section',
 };
 
+function initialSlot(paragraph: Paragraph): LogoSlot {
+  const align = paragraph.props.align;
+  return align === 'center' || align === 'right' ? align : 'left';
+}
+
 /** Splits a paragraph into the left / center / right areas it visually occupies. */
 function splitIntoSlots(paragraph: Paragraph): Record<LogoSlot, Segment[]> {
-  const groups: Segment[][] = [[]];
-  for (const segment of paragraph.segments) {
-    if (segment.kind === 'tab') groups.push([]);
-    else groups[groups.length - 1].push(segment);
-  }
   const slots: Record<LogoSlot, Segment[]> = { left: [], center: [], right: [] };
-  if (groups.length === 1) {
-    const align = paragraph.props.align;
-    slots[align === 'center' ? 'center' : align === 'right' ? 'right' : 'left'] = groups[0];
-    return slots;
+  const stops = paragraph.props.tabStops ?? [];
+  const tabCount = paragraph.segments.filter((s) => s.kind === 'tab').length;
+  let current: LogoSlot = tabCount > 0 ? 'left' : initialSlot(paragraph);
+  let tabIndex = 0;
+
+  for (const segment of paragraph.segments) {
+    if (segment.kind !== 'tab') {
+      slots[current].push(segment);
+      continue;
+    }
+    // Without declared stops, the last tab leads to the right edge and an earlier one to the center.
+    const fallback: LogoSlot = tabIndex === tabCount - 1 ? 'right' : 'center';
+    const declared = segment.align ?? stops[tabIndex]?.align;
+    current = declared === 'center' || declared === 'right' || declared === 'left' ? declared : fallback;
+    tabIndex += 1;
   }
-  slots.left = groups[0];
-  const rest = groups.slice(1);
-  const filled = rest.filter((group) => group.length > 0);
-  // "text <tab> <tab> text" skips the center stop; a single tab goes straight to the right.
-  slots.right = rest.length > 0 ? rest[rest.length - 1] : [];
-  slots.center = rest.length > 1 && filled.length > 0 ? rest[0] : [];
   return slots;
 }
 

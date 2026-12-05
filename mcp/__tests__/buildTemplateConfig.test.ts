@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildClassFile } from '../../src/engine/latexGenerator';
 import { analyzeDocx } from '../docx/analyzeDocx';
 import { buildTemplateFromDocx, slugFromName } from '../config/buildTemplateConfig';
-import { buildDocx, paragraph, text } from './docxFixture';
+import { buildDocx, field, paragraph, text } from './docxFixture';
 
 const generate = async (bytes: Uint8Array) => buildTemplateFromDocx(bytes, { slug: 'Relatório Técnico' });
 
@@ -111,6 +111,44 @@ describe('DOCX → TemplateConfig', () => {
     const { config, warnings } = await generate(await buildDocx({ body }));
     expect(config.typography.bodyFontId).toBe('system:Calibri');
     expect(warnings.filter((w) => w.includes('"Aptos"'))).toHaveLength(1);
+  });
+
+  const headerWith = async (inner: string, tabStops = '') => {
+    const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="m"';
+    const styles = `<w:styles ${ns}><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr>${tabStops}</w:pPr></w:style></w:styles>`;
+    const extra = { 'word/header1.xml': `<w:hdr ${ns}>${inner}</w:hdr>` };
+    return (await analyzeDocx(await buildDocx({ styles, extra }))).header!.zones;
+  };
+  const tab = '<w:r><w:tab/></w:r>';
+
+  it('follows the tab stops of the Word header style', async () => {
+    const wordStops = '<w:tabs><w:tab w:val="center" w:pos="4252"/><w:tab w:val="right" w:pos="8504"/></w:tabs>';
+    const centered = await headerWith(paragraph(tab + text('Centro')), wordStops);
+    expect(centered.center.customText).toBe('Centro');
+    expect(centered.right.token).toBe('empty');
+
+    const spread = await headerWith(paragraph(text('A') + tab + tab + text('C')), wordStops);
+    expect([spread.left.customText, spread.right.customText]).toEqual(['A', 'C']);
+
+    const absolute = await headerWith(paragraph('<w:r><w:ptab w:alignment="right"/></w:r>' + text('Fim')));
+    expect(absolute.right.customText).toBe('Fim');
+
+    const undeclared = await headerWith(paragraph(text('A') + tab + text('B')));
+    expect(undeclared.right.customText).toBe('B');
+  });
+
+  it('reads a text box once, although Word stores a fallback copy', async () => {
+    const box = `<w:txbxContent>${paragraph(text('Caixa'))}</w:txbxContent>`;
+    const zones = await headerWith(
+      paragraph(`<w:r><mc:AlternateContent><mc:Choice><w:drawing>${box}</w:drawing></mc:Choice><mc:Fallback><w:pict>${box}</w:pict></mc:Fallback></mc:AlternateContent></w:r>`)
+    );
+    expect(zones.left.customText).toBe('Caixa');
+  });
+
+  it('drops the cached result of fields from running text', async () => {
+    const body = paragraph(text('Atualizado em ') + field('SAVEDATE', '01/01/1999') + text(' pela equipe'), '<w:pStyle w:val="Title"/>');
+    const { config } = await generate(await buildDocx({ body }));
+    expect(config.metadata.title).toBe('Atualizado em  pela equipe');
   });
 
   it('keeps custom paper sizes and two or more columns', async () => {

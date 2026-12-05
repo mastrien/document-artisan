@@ -1,6 +1,6 @@
 import { TextAlign } from '../../src/types/template';
 import { twipsToMm, twipsToPt, round } from './units';
-import { attrOf, childOf, numberAttr, toggleOf, XmlElement } from './xmlTree';
+import { attrOf, childOf, childrenOf, numberAttr, toggleOf, XmlElement } from './xmlTree';
 
 export interface ThemeInfo {
   majorFont?: string;
@@ -25,8 +25,11 @@ export interface BorderProps {
   color?: string;
 }
 
+export type TabAlignment = 'left' | 'center' | 'right';
+
 export interface ParagraphProps {
   align?: TextAlign;
+  tabStops?: { position: number; align: TabAlignment }[];
   lineSpacing?: number;
   spaceBeforePt?: number;
   spaceAfterPt?: number;
@@ -115,6 +118,19 @@ export function readBorder(border: XmlElement | undefined): BorderProps | undefi
   };
 }
 
+function readTabStops(tabs: XmlElement | undefined): ParagraphProps['tabStops'] {
+  const stops = childrenOf(tabs, 'w:tab')
+    .filter((tab) => attrOf(tab, 'w:val') !== 'clear')
+    .map((tab) => {
+      const kind = attrOf(tab, 'w:val');
+      const align: TabAlignment =
+        kind === 'center' ? 'center' : kind === 'right' || kind === 'end' ? 'right' : 'left';
+      return { position: numberAttr(tab, 'w:pos') ?? 0, align };
+    })
+    .sort((a, b) => a.position - b.position);
+  return stops.length > 0 ? stops : undefined;
+}
+
 export function readParagraphProps(pPr: XmlElement | undefined): ParagraphProps {
   const spacing = childOf(pPr, 'w:spacing');
   const indent = childOf(pPr, 'w:ind');
@@ -129,6 +145,7 @@ export function readParagraphProps(pPr: XmlElement | undefined): ParagraphProps 
 
   return defined<ParagraphProps>({
     align: ALIGNMENTS[attrOf(childOf(pPr, 'w:jc'), 'w:val') ?? ''],
+    tabStops: readTabStops(childOf(pPr, 'w:tabs')),
     // "auto" line spacing is expressed in 240ths of a line; exact heights are not a multiplier.
     lineSpacing: line === undefined || lineRule !== 'auto' ? undefined : round(line / 240, 2),
     spaceBeforePt: before === undefined ? undefined : twipsToPt(before),
