@@ -134,7 +134,7 @@ describe('latexGenerator — slides mode', () => {
     });
     const tex = buildMainTex(config, 'class', 'example');
     expect(tex).toContain('\\tableofcontents');
-    expect(tex).toContain('\\begin{columns}[T]');
+    expect(tex).toContain('\\begin{columns}[T,onlytextwidth]');
     expect(tex).not.toContain('\\begin{multicols}');
     expect(tex).toContain('\\begin{dialogoblock}');
     expect(tex).toContain('\\begin{theorem}');
@@ -143,6 +143,19 @@ describe('latexGenerator — slides mode', () => {
     expect(tex).toContain('\\begin{frame}[allowframebreaks]{Referências}');
     expect(tex).toContain('\\printbibliography[heading=none]');
     expect(tex.match(/\\begin\{frame\}/g)).toHaveLength(tex.match(/\\end\{frame\}/g)!.length);
+  });
+
+  it('lays out the columns from the configured gap and divider', () => {
+    const config = slidesConfig((c) => {
+      c.columns = { ...c.columns, count: 3, gapMm: 9, ruleWidthPt: 2 };
+    });
+    const tex = buildMainTex(config, 'class', 'example');
+    expect(tex).toContain('\\begin{columns}[T,onlytextwidth]');
+    expect(tex.split('\\begin{column}{\\dimexpr(\\textwidth-18mm)/3\\relax}')).toHaveLength(4);
+    expect(tex.match(/\\color\{artisanRule\}/g)).toHaveLength(2);
+
+    config.columns.ruleWidthPt = 0;
+    expect(buildMainTex(config, 'class', 'example')).not.toContain('artisanRule');
   });
 
   it('shows header and footer on the title slide only when the first page matches the others', () => {

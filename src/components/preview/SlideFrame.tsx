@@ -237,6 +237,16 @@ export const SlideFrame: React.FC<{
 
               {config.modules.callouts.enabled && (
                 <div
+                  style={
+                    config.columns.count > 1 && config.columns.ruleWidthPt > 0
+                      ? {
+                          borderLeft: `${config.columns.ruleWidthPt * ptToPx}px solid ${config.columns.ruleColor}`,
+                          paddingLeft: `${(config.columns.gapMm / 2) * MM_TO_PX * slideScale}px`,
+                        }
+                      : undefined
+                  }
+                >
+                <div
                   style={{
                     borderLeft: `3px solid ${typo.accentColor}`,
                     backgroundColor: `${typo.accentColor}12`,
@@ -247,6 +257,7 @@ export const SlideFrame: React.FC<{
                     {t.preview.calloutTitle}
                   </div>
                   <div>{t.preview.calloutBody}</div>
+                </div>
                 </div>
               )}
             </div>

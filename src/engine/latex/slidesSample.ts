@@ -24,6 +24,30 @@ function buildCalloutLines(config: TemplateConfig): string[] {
   ];
 }
 
+// Beamer columns ignore \columnsep and \columnseprule, so gap and divider are laid out by hand:
+// `onlytextwidth` spreads the leftover width, which is exactly the gaps, between the columns.
+function buildColumns(config: TemplateConfig, columns: string[][]): string[] {
+  const { gapMm, ruleWidthPt } = config.columns;
+  const gaps = columns.length - 1;
+  const width = `\\dimexpr(\\textwidth-${gaps * gapMm}mm)/${columns.length}\\relax`;
+  const divider = [
+    `  \\begin{column}{${ruleWidthPt}pt}`,
+    `    {\\color{artisanRule}\\rule[\\dimexpr 1.5ex-0.5\\textheight\\relax]{${ruleWidthPt}pt}{0.5\\textheight}}`,
+    '  \\end{column}',
+  ];
+
+  return [
+    '\\begin{columns}[T,onlytextwidth]',
+    ...columns.flatMap((content, index) => [
+      ...(index > 0 && ruleWidthPt > 0 ? divider : []),
+      `  \\begin{column}{${width}}`,
+      ...content.map((l) => `    ${l}`),
+      '  \\end{column}',
+    ]),
+    '\\end{columns}',
+  ];
+}
+
 function buildOverviewBody(config: TemplateConfig): string[] {
   const isPt = isPortugueseSample(config);
   const cite = config.modules.citations.enabled ? ` ${buildSampleCiteCommand(config)}` : '';
@@ -38,20 +62,10 @@ function buildOverviewBody(config: TemplateConfig): string[] {
   const count = config.columns.count;
   if (count === 1) return [...list, ...aside];
 
-  const width = (0.96 / count).toFixed(2);
   const extraText = isPt ? 'Conteúdo da coluna adicional.' : 'Content for the extra column.';
   const columns = [list, aside.length > 0 ? aside : [extraText]];
   if (count === 3) columns.push([extraText]);
-
-  return [
-    '\\begin{columns}[T]',
-    ...columns.flatMap((content) => [
-      `  \\begin{column}{${width}\\textwidth}`,
-      ...content.map((l) => `    ${l}`),
-      '  \\end{column}',
-    ]),
-    '\\end{columns}',
-  ];
+  return buildColumns(config, columns);
 }
 
 export function buildSlidesSampleContent(
