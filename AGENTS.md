@@ -19,7 +19,7 @@
 Run checks before finishing any task. On Windows, if `node`/`npm` is not in default PATH, prepend the `fnm` Node v23.4.0 installation dir:
 `$env:PATH = "C:\Users\G51 Informática\AppData\Roaming\fnm\node-versions\v23.4.0\installation;$env:PATH"`
 
-- **Typecheck (TS):** `npx tsc --noEmit`
+- **Typecheck (TS):** `npm run typecheck` (`npx tsc -b` — root `tsconfig.json` uses project references with `files: []`, so plain `tsc --noEmit` checks nothing)
 - **Unit tests (Headless JS):** `npm test` (`vitest run` — `src/engine/__tests__/latexGenerator.test.ts`)
 - **Production build (TS + Vite):** `npm run build`
 - **MCP server build:** `npm run mcp:build` (outputs `dist-mcp/`)
