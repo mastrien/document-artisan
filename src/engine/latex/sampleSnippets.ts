@@ -1,5 +1,5 @@
 import { TemplateConfig } from '../../types/template';
-import { escapeLatex } from './utils';
+import { escapeLatex, usesMulticol } from './utils';
 
 // Module demonstrations shared by the paper sample (main.tex) and the slide deck sample.
 
@@ -42,8 +42,10 @@ export function buildSampleTheorem(config: TemplateConfig): string[] {
 export function buildSampleTable(config: TemplateConfig): string[] {
   const tbl = config.modules.tables;
   const isPt = isPortugueseSample(config);
+  const inMulticol = usesMulticol(config);
   const usesHline = tbl.style === 'grid' || tbl.style === 'abnt-open' || tbl.style === 'horizontal';
-  const caption = `  \\caption{${isPt ? 'Parâmetros do modelo' : 'Template configuration summary'}}`;
+  const captionCmd = inMulticol ? '\\captionof{table}' : '\\caption';
+  const caption = `  ${captionCmd}{${isPt ? 'Parâmetros do modelo' : 'Template configuration summary'}}`;
   const headerCell = (text: string) => {
     const styled = tbl.headerUppercase ? text.toUpperCase() : text;
     const bolded = tbl.headerBold ? `\\textbf{${styled}}` : styled;
@@ -54,19 +56,30 @@ export function buildSampleTable(config: TemplateConfig): string[] {
     ? ['Componente', 'Configuração', 'Estado']
     : ['Component', 'Setting', 'Status'];
 
+  // multicols drops single-column table floats, so emit a non-floating minipage with \captionof.
   const lines: string[] = [
-    '\\begin{table}[h!]',
+    inMulticol
+      ? '\\par\\vspace{6pt}\\noindent\\begin{minipage}{\\linewidth}'
+      : '\\begin{table}[h!]',
     `  \\centering\\fontsize{${tbl.fontSizePt}}{${(tbl.fontSizePt * 1.2).toFixed(1)}}\\selectfont`,
   ];
   if (tbl.captionPosition === 'top') lines.push(caption);
-  lines.push(`  \\begin{tabular}{${tbl.style === 'grid' ? '|l|l|l|' : 'lll'}}`);
+  if (inMulticol) {
+    const colSpec =
+      tbl.style === 'grid'
+        ? '|>{\\raggedright\\arraybackslash}X|>{\\raggedright\\arraybackslash}X|l|'
+        : '>{\\raggedright\\arraybackslash}X >{\\raggedright\\arraybackslash}X l';
+    lines.push(`  \\begin{tabularx}{\\linewidth}{${colSpec}}`);
+  } else {
+    lines.push(`  \\begin{tabular}{${tbl.style === 'grid' ? '|l|l|l|' : 'lll'}}`);
+  }
   lines.push(usesHline ? '    \\hline' : '    \\toprule');
   lines.push(`${headerTint}${headerLabels.map(headerCell).join(' & ')} \\\\`);
   lines.push(usesHline ? '    \\hline' : '    \\midrule');
   lines.push(`    ${isPt ? 'Geometria' : 'Geometry'} & ${config.page.size.toUpperCase()} & Active \\\\`);
   lines.push(`    ${isPt ? 'Motor' : 'Engine'} & ${config.engine} & Ready \\\\`);
   lines.push(usesHline ? '    \\hline' : '    \\bottomrule');
-  lines.push('  \\end{tabular}');
+  lines.push(inMulticol ? '  \\end{tabularx}' : '  \\end{tabular}');
   if (tbl.captionPosition === 'bottom') lines.push(caption);
   if (tbl.showSourceLine) {
     const prefixTex = tbl.sourcePrefixBold
@@ -76,7 +89,7 @@ export function buildSampleTable(config: TemplateConfig): string[] {
       `  \\artisansource[${tbl.sourceAlign}]{${prefixTex} ${isPt ? 'Dados de configuração do Document Artisan (2026).' : 'Document Artisan configuration (2026).'}}`
     );
   }
-  lines.push('\\end{table}');
+  lines.push(inMulticol ? '\\end{minipage}\\par\\vspace{6pt}' : '\\end{table}');
   return lines;
 }
 

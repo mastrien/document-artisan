@@ -123,12 +123,15 @@ describe('latexGenerator — book mode', () => {
     const tex = mainTex(
       bookConfig((c) => {
         c.columns = { ...c.columns, count: 2, mode: 'multicol' };
+        c.modules.tables.enabled = true;
       })
     );
     const begin = tex.indexOf('\\begin{multicols}');
     const end = tex.indexOf('\\end{multicols}');
     expect(tex.indexOf('\\chapter{')).toBeLessThan(begin);
     expect(tex.slice(begin, end)).not.toContain('\\chapter{');
+    expect(tex.slice(begin, end)).not.toContain('\\begin{table}');
+    expect(tex.slice(begin, end)).toContain('\\captionof{table}');
   });
 
   it('restores page styles only after mainmatter when pre-textual numbers are hidden', () => {

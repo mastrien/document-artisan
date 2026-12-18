@@ -112,6 +112,7 @@ describe('latexGenerator — slides mode', () => {
     }
     expect(cls).toContain('\\setbeamertemplate{itemize item}{\\textbullet}');
     expect(cls).toContain('\\setbeamertemplate{caption}[numbered]');
+    expect(cls).not.toContain('\\captionof');
     expect(cls.match(/\\RequirePackage\[most\]\{tcolorbox\}/g) ?? []).toHaveLength(1);
   });
 
@@ -138,7 +139,9 @@ describe('latexGenerator — slides mode', () => {
     expect(tex).not.toContain('\\begin{multicols}');
     expect(tex).toContain('\\begin{dialogoblock}');
     expect(tex).toContain('\\begin{theorem}');
+    expect(tex).toContain('\\begin{table}[h!]');
     expect(tex).toContain('\\begin{tabular}');
+    expect(tex).not.toContain('\\captionof');
     expect(tex).toMatch(/\\begin\{frame\}\[fragile\]\{[^}]+\}\n\\begin\{lstlisting\}/);
     expect(tex).toContain('\\begin{frame}[allowframebreaks]{Referências}');
     expect(tex).toContain('\\printbibliography[heading=none]');

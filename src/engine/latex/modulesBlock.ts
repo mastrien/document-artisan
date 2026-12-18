@@ -92,10 +92,19 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
       lines.push(`\\graphicspath{{${img.graphicsPath}}}`);
     }
     lines.push(`\\newcommand{\\artisanfigure}[4][${img.defaultWidthRatio}]{%`);
-    lines.push('  \\begin{figure}[H]');
-    lines.push(`    \\vspace{${img.spacingVerticalPt}pt}\\centering`);
+    if (isSlides) {
+      lines.push('  \\begin{figure}[H]');
+      lines.push(`    \\vspace{${img.spacingVerticalPt}pt}\\centering`);
+    } else {
+      // Non-floating minipage + \captionof works inside multicols without triggering float warnings.
+      lines.push(
+        `  \\par\\vspace{${img.spacingVerticalPt}pt}\\noindent\\begin{minipage}{\\linewidth}%`
+      );
+      lines.push('    \\centering');
+    }
+    const captionCmd = isSlides ? '\\caption' : '\\captionof{figure}';
     if (img.captionPosition === 'top') {
-      lines.push('    \\caption{#3}');
+      lines.push(`    ${captionCmd}{#3}`);
     }
     if (img.border) {
       lines.push(`    \\setlength{\\fboxrule}{${img.borderWidthPt}pt}`);
@@ -105,7 +114,7 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
       lines.push('    \\includegraphics[width=#1\\linewidth]{#2}');
     }
     if (img.captionPosition === 'bottom') {
-      lines.push('    \\caption{#3}');
+      lines.push(`    ${captionCmd}{#3}`);
     }
     if (img.showSourceLine) {
       const prefixTex = img.sourcePrefixBold
@@ -115,8 +124,12 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
         `    \\ifstrempty{#4}{}{\\artisansource[${img.sourceAlign}]{${prefixTex} #4}}`
       );
     }
-    lines.push(`    \\vspace{${img.spacingVerticalPt}pt}`);
-    lines.push('  \\end{figure}');
+    if (isSlides) {
+      lines.push(`    \\vspace{${img.spacingVerticalPt}pt}`);
+      lines.push('  \\end{figure}');
+    } else {
+      lines.push(`  \\end{minipage}\\par\\vspace{${img.spacingVerticalPt}pt}%`);
+    }
     lines.push('}');
     lines.push('');
   }

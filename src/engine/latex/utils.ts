@@ -91,6 +91,15 @@ export function pageNumberingCommand(config: TemplateConfig): string {
   return `\\pagenumbering{${style === 'none' ? 'gobble' : style}}`;
 }
 
+/** True when a paper document lays out body columns via the multicol package. */
+export function usesMulticol(config: TemplateConfig): boolean {
+  if (config.documentType === 'slides') return false;
+  return (
+    config.columns.count === 3 ||
+    (config.columns.count === 2 && config.columns.mode === 'multicol')
+  );
+}
+
 export function hasBoxedHeading(config: TemplateConfig): boolean {
   const { h1, h2, h3 } = config.typography.headings;
   return (
