@@ -131,7 +131,7 @@ describe('latexGenerator — book mode', () => {
     expect(tex.indexOf('\\chapter{')).toBeLessThan(begin);
     expect(tex.slice(begin, end)).not.toContain('\\chapter{');
     expect(tex.slice(begin, end)).not.toContain('\\begin{table}');
-    expect(tex.slice(begin, end)).toContain('\\captionof{table}');
+    expect(tex.slice(begin, end)).toContain('\\captionsetup{type=table}');
   });
 
   it('restores page styles only after mainmatter when pre-textual numbers are hidden', () => {

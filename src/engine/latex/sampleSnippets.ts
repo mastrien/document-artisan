@@ -44,8 +44,7 @@ export function buildSampleTable(config: TemplateConfig): string[] {
   const isPt = isPortugueseSample(config);
   const inMulticol = usesMulticol(config);
   const usesHline = tbl.style === 'grid' || tbl.style === 'abnt-open' || tbl.style === 'horizontal';
-  const captionCmd = inMulticol ? '\\captionof{table}' : '\\caption';
-  const caption = `  ${captionCmd}{${isPt ? 'Parâmetros do modelo' : 'Template configuration summary'}}`;
+  const caption = `  \\caption{${isPt ? 'Parâmetros do modelo' : 'Template configuration summary'}}`;
   const headerCell = (text: string) => {
     const styled = tbl.headerUppercase ? text.toUpperCase() : text;
     const bolded = tbl.headerBold ? `\\textbf{${styled}}` : styled;
@@ -56,12 +55,13 @@ export function buildSampleTable(config: TemplateConfig): string[] {
     ? ['Componente', 'Configuração', 'Estado']
     : ['Component', 'Setting', 'Status'];
 
-  // multicols drops single-column table floats, so emit a non-floating minipage with \captionof.
+  // multicols drops single-column table floats, so emit a non-floating minipage with
+  // \captionsetup{type=table} (keeps hyperref's hypcap anchor without caption warnings).
   const lines: string[] = [
     inMulticol
       ? '\\par\\vspace{6pt}\\noindent\\begin{minipage}{\\linewidth}'
       : '\\begin{table}[h!]',
-    `  \\centering\\fontsize{${tbl.fontSizePt}}{${(tbl.fontSizePt * 1.2).toFixed(1)}}\\selectfont`,
+    `  \\centering${inMulticol ? '\\captionsetup{type=table}' : ''}\\fontsize{${tbl.fontSizePt}}{${(tbl.fontSizePt * 1.2).toFixed(1)}}\\selectfont`,
   ];
   if (tbl.captionPosition === 'top') lines.push(caption);
   if (inMulticol) {

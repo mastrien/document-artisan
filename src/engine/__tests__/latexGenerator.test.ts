@@ -404,7 +404,8 @@ describe('latexGenerator', () => {
     expect(multicolBody).not.toContain('\\begin{table}');
     expect(multicolBody).not.toContain('\\begin{table}[');
     expect(multicolBody).toContain('\\begin{minipage}{\\linewidth}');
-    expect(multicolBody).toContain('\\captionof{table}{Parâmetros do modelo}');
+    expect(multicolBody).toContain('\\captionsetup{type=table}');
+    expect(multicolBody).toContain('\\caption{Parâmetros do modelo}');
     expect(multicolBody).toContain('\\begin{tabularx}{\\linewidth}');
     expect(multicolBody).toContain('\\end{tabularx}');
 
@@ -413,8 +414,19 @@ describe('latexGenerator', () => {
       expect(output).toContain('\\RequirePackage{multicol}');
       expect(output).toContain('\\newcommand{\\artisanfigure}');
       expect(output).not.toContain('\\begin{figure}');
-      expect(output).toContain('\\captionof{figure}{#3}');
+      expect(output).toContain('\\captionsetup{type=figure}');
+      expect(output).toContain('\\caption{#3}');
+      const figMacro = output.slice(output.indexOf('\\newcommand{\\artisanfigure}'));
+      expect(figMacro.indexOf('\\caption{#3}')).toBeLessThan(figMacro.indexOf('\\includegraphics'));
     }
+
+    const bottomCaptionFig = cloneConfig();
+    bottomCaptionFig.modules.images.captionPosition = 'bottom';
+    const bottomCls = buildClassFile(bottomCaptionFig);
+    const bottomFigMacro = bottomCls.slice(bottomCls.indexOf('\\newcommand{\\artisanfigure}'));
+    expect(bottomFigMacro.indexOf('\\includegraphics')).toBeLessThan(
+      bottomFigMacro.indexOf('\\caption{#3}')
+    );
 
     const multi3Grid = cloneConfig();
     multi3Grid.columns = { count: 3, mode: 'native', gapMm: 5, ruleWidthPt: 0, ruleColor: '#cccccc' };
@@ -423,23 +435,24 @@ describe('latexGenerator', () => {
     const tex3 = buildMainTex(multi3Grid, 'class', 'example');
     expect(tex3).toContain('\\begin{multicols}{3}');
     expect(tex3).not.toContain('\\begin{table}');
+    expect(tex3).toContain('\\captionsetup{type=table}');
     expect(tex3).toContain(
       '\\begin{tabularx}{\\linewidth}{|>{\\raggedright\\arraybackslash}X|>{\\raggedright\\arraybackslash}X|l|}'
     );
-    expect(tex3.indexOf('\\end{tabularx}')).toBeLessThan(tex3.indexOf('\\captionof{table}'));
+    expect(tex3.indexOf('\\end{tabularx}')).toBeLessThan(tex3.indexOf('\\caption{Parâmetros do modelo}'));
 
     const singleCol = cloneConfig();
     const singleTex = buildMainTex(singleCol, 'class', 'example');
     expect(singleTex).toContain('\\begin{table}[h!]');
     expect(singleTex).toContain('\\caption{Parâmetros do modelo}');
     expect(singleTex).toContain('\\begin{tabular}{lll}');
-    expect(singleTex).not.toContain('\\captionof{table}');
+    expect(singleTex).not.toContain('\\captionsetup{type=table}');
 
     const nativeTwoCol = cloneConfig();
     nativeTwoCol.columns = { count: 2, mode: 'native', gapMm: 7, ruleWidthPt: 0, ruleColor: '#cccccc' };
     const nativeTex = buildMainTex(nativeTwoCol, 'class', 'example');
     expect(nativeTex).toContain('\\begin{table}[h!]');
     expect(nativeTex).not.toContain('\\begin{multicols}');
-    expect(nativeTex).not.toContain('\\captionof{table}');
+    expect(nativeTex).not.toContain('\\captionsetup{type=table}');
   });
 });

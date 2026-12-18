@@ -96,15 +96,15 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
       lines.push('  \\begin{figure}[H]');
       lines.push(`    \\vspace{${img.spacingVerticalPt}pt}\\centering`);
     } else {
-      // Non-floating minipage + \captionof works inside multicols without triggering float warnings.
+      // Non-floating minipage + \captionsetup{type=figure} works inside multicols without
+      // float warnings and keeps hyperref's hypcap anchor at the top of the figure.
       lines.push(
         `  \\par\\vspace{${img.spacingVerticalPt}pt}\\noindent\\begin{minipage}{\\linewidth}%`
       );
-      lines.push('    \\centering');
+      lines.push('    \\centering\\captionsetup{type=figure}');
     }
-    const captionCmd = isSlides ? '\\caption' : '\\captionof{figure}';
     if (img.captionPosition === 'top') {
-      lines.push(`    ${captionCmd}{#3}`);
+      lines.push('    \\caption{#3}');
     }
     if (img.border) {
       lines.push(`    \\setlength{\\fboxrule}{${img.borderWidthPt}pt}`);
@@ -114,7 +114,7 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
       lines.push('    \\includegraphics[width=#1\\linewidth]{#2}');
     }
     if (img.captionPosition === 'bottom') {
-      lines.push(`    ${captionCmd}{#3}`);
+      lines.push('    \\caption{#3}');
     }
     if (img.showSourceLine) {
       const prefixTex = img.sourcePrefixBold
