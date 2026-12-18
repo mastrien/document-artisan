@@ -7,6 +7,7 @@ import {
   headingCommandsFor,
   pageNumberingCommand,
   sanitizeSlug,
+  usesMulticol,
 } from './utils';
 import {
   buildSampleCiteCommand,
@@ -108,8 +109,7 @@ export function buildSampleContent(
     return lines;
   }
 
-  const useMulticol =
-    config.columns.count === 3 || (config.columns.count === 2 && config.columns.mode === 'multicol');
+  const useMulticol = usesMulticol(config);
 
   const openingHeading = `${h1Cmd}{${isPt ? 'Fundamentação e Estrutura Tipográfica' : 'Typographic Foundation and Page Grid'}}`;
   // \chapter issues \clearpage, which multicols cannot contain.

@@ -92,8 +92,17 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
       lines.push(`\\graphicspath{{${img.graphicsPath}}}`);
     }
     lines.push(`\\newcommand{\\artisanfigure}[4][${img.defaultWidthRatio}]{%`);
-    lines.push('  \\begin{figure}[H]');
-    lines.push(`    \\vspace{${img.spacingVerticalPt}pt}\\centering`);
+    if (isSlides) {
+      lines.push('  \\begin{figure}[H]');
+      lines.push(`    \\vspace{${img.spacingVerticalPt}pt}\\centering`);
+    } else {
+      // Non-floating minipage + \captionsetup{type=figure} works inside multicols without
+      // float warnings and keeps hyperref's hypcap anchor at the top of the figure.
+      lines.push(
+        `  \\par\\vspace{${img.spacingVerticalPt}pt}\\noindent\\begin{minipage}{\\linewidth}%`
+      );
+      lines.push('    \\centering\\captionsetup{type=figure}');
+    }
     if (img.captionPosition === 'top') {
       lines.push('    \\caption{#3}');
     }
@@ -115,8 +124,12 @@ export function buildModulesBlock(config: TemplateConfig): string[] {
         `    \\ifstrempty{#4}{}{\\artisansource[${img.sourceAlign}]{${prefixTex} #4}}`
       );
     }
-    lines.push(`    \\vspace{${img.spacingVerticalPt}pt}`);
-    lines.push('  \\end{figure}');
+    if (isSlides) {
+      lines.push(`    \\vspace{${img.spacingVerticalPt}pt}`);
+      lines.push('  \\end{figure}');
+    } else {
+      lines.push(`  \\end{minipage}\\par\\vspace{${img.spacingVerticalPt}pt}%`);
+    }
     lines.push('}');
     lines.push('');
   }

@@ -1,5 +1,6 @@
 import { PAPER_SPECS } from '../../data/fonts';
 import { TemplateConfig } from '../../types/template';
+import { usesMulticol } from './utils';
 
 export function buildPageGeometryAndColumns(config: TemplateConfig): string[] {
   const lines: string[] = [];
@@ -90,7 +91,7 @@ export function buildPageGeometryAndColumns(config: TemplateConfig): string[] {
   if (config.columns.count > 1) {
     lines.push(`\\setlength{\\columnsep}{${config.columns.gapMm}mm}`);
     lines.push(`\\setlength{\\columnseprule}{${config.columns.ruleWidthPt}pt}`);
-    if (config.columns.count === 3 || config.columns.mode === 'multicol') {
+    if (usesMulticol(config)) {
       lines.push('\\RequirePackage{multicol}');
     }
   }
