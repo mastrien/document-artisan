@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import pkg from '../package.json';
 import { analyzeDocxFile, exportLatexProject, generateTemplateFromDocxFile } from './tools';
 
 async function respond(work: () => Promise<unknown>) {
@@ -15,7 +16,7 @@ async function respond(work: () => Promise<unknown>) {
 const docxPath = z.string().min(1).describe('Absolute path to a .docx file');
 
 export function createServer(): McpServer {
-  const server = new McpServer({ name: 'document-artisan', version: '0.1.0' });
+  const server = new McpServer({ name: 'document-artisan', version: pkg.version });
 
   server.registerTool(
     'analyze_docx',
