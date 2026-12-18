@@ -42,7 +42,7 @@ Crie uma branch a partir da `main` atualizada (`chore/release-vX.Y.Z`) e atualiz
 Confirme que não restaram referências antigas do app (ignorando crates/pacotes de terceiros nos lockfiles):
 
 ```powershell
-git grep -n "<versão-anterior>" -- package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src/ mcp/
+git grep -Fn "<versão-anterior>" -- package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src/ mcp/
 ```
 
 ## 3. Rodar os gates locais
@@ -69,9 +69,10 @@ Simule a checagem do job `check-version` de `.github/workflows/release.yml` loca
 node -p "require('./package.json').version"
 node -p "require('./src-tauri/tauri.conf.json').version"
 Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1
+git ls-files --eol src-tauri/Cargo.toml
 ```
 
-Os três valores precisam ser idênticos a `X.Y.Z`.
+Os três valores precisam ser idênticos a `X.Y.Z`, e `src-tauri/Cargo.toml` precisa estar com `i/lf` no índice Git.
 
 ## 4. Abrir PR do bump, revisar e mergear na `main`
 
@@ -147,6 +148,6 @@ gh release view vX.Y.Z --json assets --jq '.assets | length'
 
 - **Falha no `check-version`:** confirme paridade entre tag `vX.Y.Z`, `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` (com EOL LF). Corrija via PR na `main`, remova a tag antiga (`git push --delete origin vX.Y.Z; git tag -d vX.Y.Z`) e crie a tag novamente no commit corrigido.
 - **Falha em apenas 1 plataforma da matriz:** rode `gh run rerun <run-id> --failed` e acompanhe com `gh run watch <run-id> --exit-status` antes de publicar.
-- **Dois rascunhos criados para a mesma tag:** baixe os assets faltantes do rascunho duplicado, suba no rascunho principal (`gh release upload`) e apague o duplicado antes de tirar de `draft`.
+- **Dois rascunhos criados para a mesma tag:** `gh release upload` e `gh release delete` operam por tag (não por `id` numérico), então baixe os assets faltantes do rascunho duplicado, apague o rascunho duplicado pelo `id` (`gh api -X DELETE repos/mastrien/document-artisan/releases/<id-duplicado>`) ou pela interface web do GitHub, e só então suba os assets no rascunho remanescente com `gh release upload vX.Y.Z <arquivos>` antes de tirar de `draft`.
 - **Erro `Resource not accessible by integration`:** verifique em *Settings → Actions → General → Workflow permissions* se o repositório permite `Read and write permissions` (o workflow já declara `permissions: contents: write` no job `publish-tauri`).
 - **Comandos `gh` ou `git push`/escrita em `.git/` no Windows:** em ambientes com sandbox restrito, comandos que acessam rede, credenciais do `gh` ou locks em `.git/` precisam rodar fora do sandbox.
